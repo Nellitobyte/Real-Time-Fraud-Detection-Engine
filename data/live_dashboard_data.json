@@ -1,0 +1,778 @@
+{
+  "data": [
+    {
+      "timestamp": "2026-05-15T12:48:49.193414",
+      "transaction_id": "3a4b39e2",
+      "latitude": 52.52,
+      "longitude": 13.405,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.459,
+      "xai_explanation": "XAI: Amount (+71% vs avg)"
+    },
+    {
+      "timestamp": "2026-05-15T12:48:49.244259",
+      "transaction_id": "53b39262",
+      "latitude": 25.1972,
+      "longitude": 55.2744,
+      "action": "APPROVE",
+      "risk_score": 0.08,
+      "xai_explanation": ""
+    },
+    {
+      "timestamp": "2026-05-15T12:48:49.294174",
+      "transaction_id": "386257e0",
+      "latitude": 45.4642,
+      "longitude": 9.19,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.531,
+      "xai_explanation": "XAI: Amount (+148% vs avg)"
+    },
+    {
+      "timestamp": "2026-05-15T12:48:49.344411",
+      "transaction_id": "ff0f759f",
+      "latitude": 45.4642,
+      "longitude": 9.19,
+      "action": "APPROVE",
+      "risk_score": 0.109,
+      "xai_explanation": ""
+    },
+    {
+      "timestamp": "2026-05-15T12:48:49.394937",
+      "transaction_id": "011a7f4f",
+      "latitude": 45.4642,
+      "longitude": 9.19,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.496,
+      "xai_explanation": "XAI: Amount (+90% vs avg)"
+    },
+    {
+      "timestamp": "2026-05-15T12:48:49.495955",
+      "transaction_id": "58a359ee",
+      "latitude": 52.52,
+      "longitude": 13.405,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.473,
+      "xai_explanation": "XAI: Amount (+80% vs avg)"
+    },
+    {
+      "timestamp": "2026-05-15T12:48:49.545977",
+      "transaction_id": "26fcbd65",
+      "latitude": 25.1972,
+      "longitude": 55.2744,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.444,
+      "xai_explanation": ""
+    },
+    {
+      "timestamp": "2026-05-15T12:48:49.596319",
+      "transaction_id": "f982b43a",
+      "latitude": 45.4642,
+      "longitude": 9.19,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.498,
+      "xai_explanation": "XAI: Amount (+99% vs avg)"
+    },
+    {
+      "timestamp": "2026-05-15T12:48:49.646851",
+      "transaction_id": "1a58b8b7",
+      "latitude": 45.4642,
+      "longitude": 9.19,
+      "action": "APPROVE",
+      "risk_score": 0.088,
+      "xai_explanation": ""
+    },
+    {
+      "timestamp": "2026-05-15T12:48:49.697392",
+      "transaction_id": "51d14534",
+      "latitude": 45.4642,
+      "longitude": 9.19,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.48,
+      "xai_explanation": "XAI: Amount (+64% vs avg)"
+    },
+    {
+      "timestamp": "2026-05-15T12:48:49.797903",
+      "transaction_id": "eabd2485",
+      "latitude": 52.52,
+      "longitude": 13.405,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.478,
+      "xai_explanation": "XAI: Amount (+82% vs avg)"
+    },
+    {
+      "timestamp": "2026-05-15T12:48:49.848333",
+      "transaction_id": "4217b4a0",
+      "latitude": 25.1972,
+      "longitude": 55.2744,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.431,
+      "xai_explanation": ""
+    },
+    {
+      "timestamp": "2026-05-15T12:48:49.898848",
+      "transaction_id": "bf901d50",
+      "latitude": 45.4642,
+      "longitude": 9.19,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.484,
+      "xai_explanation": "XAI: Amount (+80% vs avg)"
+    },
+    {
+      "timestamp": "2026-05-15T12:48:49.949369",
+      "transaction_id": "d346ced9",
+      "latitude": 52.52,
+      "longitude": 13.405,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.474,
+      "xai_explanation": "XAI: Amount (+65% vs avg)"
+    },
+    {
+      "timestamp": "2026-05-15T12:48:49.999707",
+      "transaction_id": "cc4a1428",
+      "latitude": 51.5074,
+      "longitude": -0.1278,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.465,
+      "xai_explanation": "XAI: Amount (+53% vs avg)"
+    },
+    {
+      "timestamp": "2026-05-15T12:48:50.049995",
+      "transaction_id": "affdba0b",
+      "latitude": 52.52,
+      "longitude": 13.405,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.494,
+      "xai_explanation": "XAI: Amount (+93% vs avg)"
+    },
+    {
+      "timestamp": "2026-05-15T12:48:50.100110",
+      "transaction_id": "daae91ed",
+      "latitude": 52.52,
+      "longitude": 13.405,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.476,
+      "xai_explanation": "XAI: Amount (+83% vs avg)"
+    },
+    {
+      "timestamp": "2026-05-15T12:48:50.150462",
+      "transaction_id": "9f2d5690",
+      "latitude": 25.1972,
+      "longitude": 55.2744,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.42,
+      "xai_explanation": ""
+    },
+    {
+      "timestamp": "2026-05-15T12:48:50.200393",
+      "transaction_id": "ff9f5f37",
+      "latitude": 45.4642,
+      "longitude": 9.19,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.474,
+      "xai_explanation": "XAI: Amount (+71% vs avg)"
+    },
+    {
+      "timestamp": "2026-05-15T12:48:50.250848",
+      "transaction_id": "6756005c",
+      "latitude": 52.52,
+      "longitude": 13.405,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.465,
+      "xai_explanation": "XAI: Amount (+58% vs avg)"
+    },
+    {
+      "timestamp": "2026-05-15T12:48:50.352183",
+      "transaction_id": "af267ae8",
+      "latitude": 52.52,
+      "longitude": 13.405,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.493,
+      "xai_explanation": "XAI: Amount (+94% vs avg)"
+    },
+    {
+      "timestamp": "2026-05-15T12:48:50.402445",
+      "transaction_id": "44158c75",
+      "latitude": 52.52,
+      "longitude": 13.405,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.475,
+      "xai_explanation": "XAI: Amount (+84% vs avg)"
+    },
+    {
+      "timestamp": "2026-05-15T12:48:50.452673",
+      "transaction_id": "587a5e23",
+      "latitude": 25.1972,
+      "longitude": 55.2744,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.415,
+      "xai_explanation": ""
+    },
+    {
+      "timestamp": "2026-05-15T12:48:50.503234",
+      "transaction_id": "587240f0",
+      "latitude": 45.4642,
+      "longitude": 9.19,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.469,
+      "xai_explanation": "XAI: Amount (+67% vs avg)"
+    },
+    {
+      "timestamp": "2026-05-15T12:48:50.553552",
+      "transaction_id": "4e091954",
+      "latitude": 52.52,
+      "longitude": 13.405,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.46,
+      "xai_explanation": "XAI: Amount (+55% vs avg)"
+    },
+    {
+      "timestamp": "2026-05-15T12:48:50.604130",
+      "transaction_id": "57ec1fdf",
+      "latitude": 51.5074,
+      "longitude": -0.1278,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.454,
+      "xai_explanation": ""
+    },
+    {
+      "timestamp": "2026-05-15T12:48:50.654549",
+      "transaction_id": "efb27454",
+      "latitude": 52.52,
+      "longitude": 13.405,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.492,
+      "xai_explanation": "XAI: Amount (+94% vs avg)"
+    },
+    {
+      "timestamp": "2026-05-15T12:48:50.704973",
+      "transaction_id": "c5e420a1",
+      "latitude": 52.52,
+      "longitude": 13.405,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.475,
+      "xai_explanation": "XAI: Amount (+84% vs avg)"
+    },
+    {
+      "timestamp": "2026-05-15T12:48:50.755214",
+      "transaction_id": "5ef6f610",
+      "latitude": 25.1972,
+      "longitude": 55.2744,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.412,
+      "xai_explanation": ""
+    },
+    {
+      "timestamp": "2026-05-15T12:48:50.805796",
+      "transaction_id": "ea344f16",
+      "latitude": 45.4642,
+      "longitude": 9.19,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.466,
+      "xai_explanation": "XAI: Amount (+65% vs avg)"
+    },
+    {
+      "timestamp": "2026-05-15T12:48:50.855825",
+      "transaction_id": "95f952b2",
+      "latitude": 52.52,
+      "longitude": 13.405,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.458,
+      "xai_explanation": "XAI: Amount (+53% vs avg)"
+    },
+    {
+      "timestamp": "2026-05-15T12:48:50.907906",
+      "transaction_id": "288e5010",
+      "latitude": 51.5074,
+      "longitude": -0.1278,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.451,
+      "xai_explanation": ""
+    },
+    {
+      "timestamp": "2026-05-15T12:48:50.956783",
+      "transaction_id": "bbdcd94e",
+      "latitude": 52.52,
+      "longitude": 13.405,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.492,
+      "xai_explanation": "XAI: Amount (+94% vs avg)"
+    },
+    {
+      "timestamp": "2026-05-15T12:48:51.007340",
+      "transaction_id": "5d3503e3",
+      "latitude": 52.52,
+      "longitude": 13.405,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.474,
+      "xai_explanation": "XAI: Amount (+84% vs avg)"
+    },
+    {
+      "timestamp": "2026-05-15T12:48:51.057715",
+      "transaction_id": "c7649a73",
+      "latitude": 25.1972,
+      "longitude": 55.2744,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.41,
+      "xai_explanation": ""
+    },
+    {
+      "timestamp": "2026-05-15T12:48:51.108326",
+      "transaction_id": "3835fe5b",
+      "latitude": 45.4642,
+      "longitude": 9.19,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.464,
+      "xai_explanation": "XAI: Amount (+64% vs avg)"
+    },
+    {
+      "timestamp": "2026-05-15T12:48:51.159185",
+      "transaction_id": "beef3ae8",
+      "latitude": 52.52,
+      "longitude": 13.405,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.457,
+      "xai_explanation": "XAI: Amount (+52% vs avg)"
+    },
+    {
+      "timestamp": "2026-05-15T12:48:51.208884",
+      "transaction_id": "a7f4e1c7",
+      "latitude": 51.5074,
+      "longitude": -0.1278,
+      "action": "APPROVE",
+      "risk_score": 0.051,
+      "xai_explanation": ""
+    },
+    {
+      "timestamp": "2026-05-15T12:48:51.259769",
+      "transaction_id": "ad28124a",
+      "latitude": 52.52,
+      "longitude": 13.405,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.493,
+      "xai_explanation": "XAI: Amount (+94% vs avg)"
+    },
+    {
+      "timestamp": "2026-05-15T12:48:51.313374",
+      "transaction_id": "34c2fe1d",
+      "latitude": 52.52,
+      "longitude": 13.405,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.475,
+      "xai_explanation": "XAI: Amount (+84% vs avg)"
+    },
+    {
+      "timestamp": "2026-05-15T12:48:51.360715",
+      "transaction_id": "0a090a33",
+      "latitude": 25.1972,
+      "longitude": 55.2744,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.41,
+      "xai_explanation": ""
+    },
+    {
+      "timestamp": "2026-05-15T12:48:51.411025",
+      "transaction_id": "8733cdf0",
+      "latitude": 45.4642,
+      "longitude": 9.19,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.464,
+      "xai_explanation": "XAI: Amount (+63% vs avg)"
+    },
+    {
+      "timestamp": "2026-05-15T12:48:51.461291",
+      "transaction_id": "055f1082",
+      "latitude": 52.52,
+      "longitude": 13.405,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.456,
+      "xai_explanation": "XAI: Amount (+52% vs avg)"
+    },
+    {
+      "timestamp": "2026-05-15T12:48:51.511801",
+      "transaction_id": "fd30eb16",
+      "latitude": 51.5074,
+      "longitude": -0.1278,
+      "action": "APPROVE",
+      "risk_score": 0.051,
+      "xai_explanation": ""
+    },
+    {
+      "timestamp": "2026-05-15T12:48:51.562161",
+      "transaction_id": "0fe3e2af",
+      "latitude": 52.52,
+      "longitude": 13.405,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.493,
+      "xai_explanation": "XAI: Amount (+94% vs avg)"
+    },
+    {
+      "timestamp": "2026-05-15T12:48:51.612444",
+      "transaction_id": "b4052a5f",
+      "latitude": 52.52,
+      "longitude": 13.405,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.475,
+      "xai_explanation": "XAI: Amount (+85% vs avg)"
+    },
+    {
+      "timestamp": "2026-05-15T12:48:51.662772",
+      "transaction_id": "cffd46bd",
+      "latitude": 25.1972,
+      "longitude": 55.2744,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.41,
+      "xai_explanation": ""
+    },
+    {
+      "timestamp": "2026-05-15T12:48:51.713070",
+      "transaction_id": "21f07e50",
+      "latitude": 45.4642,
+      "longitude": 9.19,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.464,
+      "xai_explanation": "XAI: Amount (+63% vs avg)"
+    },
+    {
+      "timestamp": "2026-05-15T12:48:51.763634",
+      "transaction_id": "ad3dd25d",
+      "latitude": 52.52,
+      "longitude": 13.405,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.456,
+      "xai_explanation": "XAI: Amount (+52% vs avg)"
+    },
+    {
+      "timestamp": "2026-05-15T12:48:51.813630",
+      "transaction_id": "19a86fb7",
+      "latitude": 51.5074,
+      "longitude": -0.1278,
+      "action": "APPROVE",
+      "risk_score": 0.051,
+      "xai_explanation": ""
+    },
+    {
+      "timestamp": "2026-05-15T12:48:51.864134",
+      "transaction_id": "ab494e43",
+      "latitude": 52.52,
+      "longitude": 13.405,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.494,
+      "xai_explanation": "XAI: Amount (+94% vs avg)"
+    },
+    {
+      "timestamp": "2026-05-15T12:48:51.913810",
+      "transaction_id": "e2e8c9e4",
+      "latitude": 52.52,
+      "longitude": 13.405,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.476,
+      "xai_explanation": "XAI: Amount (+85% vs avg)"
+    },
+    {
+      "timestamp": "2026-05-15T12:48:51.964000",
+      "transaction_id": "ddbe72ee",
+      "latitude": 25.1972,
+      "longitude": 55.2744,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.41,
+      "xai_explanation": ""
+    },
+    {
+      "timestamp": "2026-05-15T12:48:52.014441",
+      "transaction_id": "5b2852c0",
+      "latitude": 45.4642,
+      "longitude": 9.19,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.464,
+      "xai_explanation": "XAI: Amount (+63% vs avg)"
+    },
+    {
+      "timestamp": "2026-05-15T12:48:52.064597",
+      "transaction_id": "ed873d2f",
+      "latitude": 52.52,
+      "longitude": 13.405,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.456,
+      "xai_explanation": "XAI: Amount (+51% vs avg)"
+    },
+    {
+      "timestamp": "2026-05-15T12:48:52.114990",
+      "transaction_id": "850ae551",
+      "latitude": 51.5074,
+      "longitude": -0.1278,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.45,
+      "xai_explanation": ""
+    },
+    {
+      "timestamp": "2026-05-15T12:48:52.165436",
+      "transaction_id": "f248cd1b",
+      "latitude": 52.52,
+      "longitude": 13.405,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.493,
+      "xai_explanation": "XAI: Amount (+94% vs avg)"
+    },
+    {
+      "timestamp": "2026-05-15T12:48:52.215550",
+      "transaction_id": "57e72662",
+      "latitude": 52.52,
+      "longitude": 13.405,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.475,
+      "xai_explanation": "XAI: Amount (+85% vs avg)"
+    },
+    {
+      "timestamp": "2026-05-15T12:48:52.266289",
+      "transaction_id": "c008bc32",
+      "latitude": 25.1972,
+      "longitude": 55.2744,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.409,
+      "xai_explanation": ""
+    },
+    {
+      "timestamp": "2026-05-15T12:48:52.316525",
+      "transaction_id": "1365351a",
+      "latitude": 45.4642,
+      "longitude": 9.19,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.463,
+      "xai_explanation": "XAI: Amount (+63% vs avg)"
+    },
+    {
+      "timestamp": "2026-05-15T12:48:52.366925",
+      "transaction_id": "df4762c8",
+      "latitude": 52.52,
+      "longitude": 13.405,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.456,
+      "xai_explanation": "XAI: Amount (+51% vs avg)"
+    },
+    {
+      "timestamp": "2026-05-15T12:48:52.417466",
+      "transaction_id": "aeade7d1",
+      "latitude": 51.5074,
+      "longitude": -0.1278,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.45,
+      "xai_explanation": ""
+    },
+    {
+      "timestamp": "2026-05-15T12:48:52.467761",
+      "transaction_id": "8e8427c9",
+      "latitude": 52.52,
+      "longitude": 13.405,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.492,
+      "xai_explanation": "XAI: Amount (+94% vs avg)"
+    },
+    {
+      "timestamp": "2026-05-15T12:48:52.517849",
+      "transaction_id": "2520f2d2",
+      "latitude": 52.52,
+      "longitude": 13.405,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.474,
+      "xai_explanation": "XAI: Amount (+85% vs avg)"
+    },
+    {
+      "timestamp": "2026-05-15T12:48:52.568461",
+      "transaction_id": "9af3deaa",
+      "latitude": 25.1972,
+      "longitude": 55.2744,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.409,
+      "xai_explanation": ""
+    },
+    {
+      "timestamp": "2026-05-15T12:48:52.618787",
+      "transaction_id": "8d5d616b",
+      "latitude": 45.4642,
+      "longitude": 9.19,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.463,
+      "xai_explanation": "XAI: Amount (+63% vs avg)"
+    },
+    {
+      "timestamp": "2026-05-15T12:48:52.669113",
+      "transaction_id": "3847f7f4",
+      "latitude": 52.52,
+      "longitude": 13.405,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.456,
+      "xai_explanation": "XAI: Amount (+51% vs avg)"
+    },
+    {
+      "timestamp": "2026-05-15T12:48:52.719653",
+      "transaction_id": "0716d7db",
+      "latitude": 51.5074,
+      "longitude": -0.1278,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.449,
+      "xai_explanation": ""
+    },
+    {
+      "timestamp": "2026-05-15T12:48:52.770158",
+      "transaction_id": "45c99993",
+      "latitude": 52.52,
+      "longitude": 13.405,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.492,
+      "xai_explanation": "XAI: Amount (+94% vs avg)"
+    },
+    {
+      "timestamp": "2026-05-15T12:48:52.820017",
+      "transaction_id": "fd6e5c60",
+      "latitude": 52.52,
+      "longitude": 13.405,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.474,
+      "xai_explanation": "XAI: Amount (+85% vs avg)"
+    },
+    {
+      "timestamp": "2026-05-15T12:48:52.870425",
+      "transaction_id": "8803f3b3",
+      "latitude": 25.1972,
+      "longitude": 55.2744,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.409,
+      "xai_explanation": ""
+    },
+    {
+      "timestamp": "2026-05-15T12:48:52.971470",
+      "transaction_id": "4f99ce57",
+      "latitude": 52.52,
+      "longitude": 13.405,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.456,
+      "xai_explanation": "XAI: Amount (+51% vs avg)"
+    },
+    {
+      "timestamp": "2026-05-15T12:48:53.020886",
+      "transaction_id": "9490814c",
+      "latitude": 51.5074,
+      "longitude": -0.1278,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.449,
+      "xai_explanation": ""
+    },
+    {
+      "timestamp": "2026-05-15T12:48:53.071681",
+      "transaction_id": "e197ab83",
+      "latitude": 52.52,
+      "longitude": 13.405,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.492,
+      "xai_explanation": "XAI: Amount (+94% vs avg)"
+    },
+    {
+      "timestamp": "2026-05-15T12:48:53.122058",
+      "transaction_id": "c0392e01",
+      "latitude": 52.52,
+      "longitude": 13.405,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.474,
+      "xai_explanation": "XAI: Amount (+85% vs avg)"
+    },
+    {
+      "timestamp": "2026-05-15T12:48:53.172271",
+      "transaction_id": "9b638e4e",
+      "latitude": 25.1972,
+      "longitude": 55.2744,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.409,
+      "xai_explanation": ""
+    },
+    {
+      "timestamp": "2026-05-15T12:48:53.222571",
+      "transaction_id": "230b24b3",
+      "latitude": 45.4642,
+      "longitude": 9.19,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.463,
+      "xai_explanation": "XAI: Amount (+63% vs avg)"
+    },
+    {
+      "timestamp": "2026-05-15T12:48:53.272895",
+      "transaction_id": "78d1ea3d",
+      "latitude": 52.52,
+      "longitude": 13.405,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.455,
+      "xai_explanation": "XAI: Amount (+51% vs avg)"
+    },
+    {
+      "timestamp": "2026-05-15T12:48:53.323340",
+      "transaction_id": "b7ac9d02",
+      "latitude": 51.5074,
+      "longitude": -0.1278,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.449,
+      "xai_explanation": ""
+    },
+    {
+      "timestamp": "2026-05-15T12:48:53.384875",
+      "transaction_id": "06754dbb",
+      "latitude": 52.52,
+      "longitude": 13.405,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.492,
+      "xai_explanation": "XAI: Amount (+94% vs avg)"
+    },
+    {
+      "timestamp": "2026-05-15T12:48:53.423709",
+      "transaction_id": "4aaeb73d",
+      "latitude": 52.52,
+      "longitude": 13.405,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.474,
+      "xai_explanation": "XAI: Amount (+85% vs avg)"
+    },
+    {
+      "timestamp": "2026-05-15T12:48:53.474489",
+      "transaction_id": "6451ef57",
+      "latitude": 25.1972,
+      "longitude": 55.2744,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.408,
+      "xai_explanation": ""
+    },
+    {
+      "timestamp": "2026-05-15T12:48:53.524429",
+      "transaction_id": "c7728719",
+      "latitude": 45.4642,
+      "longitude": 9.19,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.463,
+      "xai_explanation": "XAI: Amount (+63% vs avg)"
+    },
+    {
+      "timestamp": "2026-05-15T12:48:53.575329",
+      "transaction_id": "16dc3a07",
+      "latitude": 52.52,
+      "longitude": 13.405,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.455,
+      "xai_explanation": "XAI: Amount (+51% vs avg)"
+    },
+    {
+      "timestamp": "2026-05-15T12:48:53.625250",
+      "transaction_id": "a61cc893",
+      "latitude": 51.5074,
+      "longitude": -0.1278,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.449,
+      "xai_explanation": ""
+    },
+    {
+      "timestamp": "2026-05-15T12:48:53.675945",
+      "transaction_id": "51b1e144",
+      "latitude": 52.52,
+      "longitude": 13.405,
+      "action": "MFA_REQUIRED",
+      "risk_score": 0.492,
+      "xai_explanation": "XAI: Amount (+94% vs avg)"
+    }
+  ]
+}

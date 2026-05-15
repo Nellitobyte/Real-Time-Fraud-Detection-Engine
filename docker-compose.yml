@@ -1,0 +1,41 @@
+version: '3.8'
+
+services:
+  # === SERVIZIO 1: Motore Streaming Antifrode ===
+  fraud_engine:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: fraud_engine
+    volumes:
+      - ./data:/app/data
+    command: python run_streaming.py
+    restart: unless-stopped
+    environment:
+      - PYTHONPATH=/app
+    networks:
+      - fraud_network
+
+  # === SERVIZIO 2: Dashboard Streamlit ===
+  fraud_dashboard:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: fraud_dashboard
+    ports:
+      - "8501:8501"
+    volumes:
+      - ./data:/app/data
+    command: streamlit run dashboard.py --server.port=8501 --server.address=0.0.0.0
+    restart: unless-stopped
+    environment:
+      - PYTHONPATH=/app
+    depends_on:
+      - fraud_engine
+    networks:
+      - fraud_network
+
+# === Rete Docker per comunicazione tra servizi ===
+networks:
+  fraud_network:
+    driver: bridge

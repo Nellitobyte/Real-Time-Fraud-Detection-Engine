@@ -1,0 +1,9 @@
+# REGOLE DI AMBIENTE PER CLINE
+1. Questo progetto usa un ambiente virtuale Python situato nella cartella `.venv`.
+2. Non usare mai il comando globale `python` o `pip`.
+3. Per eseguire gli script, usa SEMPRE il percorso esatto: `.\.venv\Scripts\python.exe [nome_script.py]`
+4. Esegui sempre gli script passando il file come argomento. Non entrare MAI nella shell interattiva di Python (REPL).
+5. Per installare nuove librerie, usa SEMPRE: `.\.venv\Scripts\pip.exe install [nome_pacchetto]`
+6. GESTIONE DELLA MEMORIA E CHECKPOINT: Dato che stiamo usando un modello locale, la memoria a lungo termine può saturarsi. Quando completi una "milestone" importante (o circa ogni volta che finisci di implementare una feature complessa), fermati e genera o aggiorna automaticamente un file chiamato `stato_progetto.md`.
+7. Questo file `stato_progetto.md` deve contenere: a che punto siamo, quali file hai modificato di recente e quale sarà il prossimo passo da fare. 
+8. Dopo averlo salvato, scrivimi in chat: "Ho salvato il checkpoint. Ti consiglio di aprire un New Task per liberare la memoria prima di continuare."

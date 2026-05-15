@@ -1,0 +1,29 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+Requirements file for Enterprise Fraud Detection System
+Tutte le librerie Python necessarie per il deployment
+"""
+
+# === Data Manipulation ===
+pandas>=2.0.0
+numpy>=1.24.0
+
+# === Machine Learning ===
+scikit-learn>=1.3.0
+
+# === Web Dashboard (Streamlit) ===
+streamlit>=1.28.0
+streamlit-folium>=0.2.1
+
+# === Mapping ===
+folium>=0.15.0
+
+# === Visualization (opzionale) ===
+matplotlib>=3.8.0
+
+# === Web Server (per Streamlit in produzione) ===
+gunicorn>=21.0.0
+
+# === Database ===
+spatialite>=5.0.0
