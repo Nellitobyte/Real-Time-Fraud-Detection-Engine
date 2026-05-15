@@ -1,0 +1,23 @@
+# Ambienti virtuali
+.venv/
+venv/
+env/
+
+# Cache di Python
+__pycache__/
+*.pyc
+
+# Database e file generati dinamicamente
+spatialite.db
+live_dashboard_data.json
+fraud_results.json
+stato_progetto.md
+check_keys.py
+migrate_location.py
+run_migration_pipeline.py
+init_spatialite.sql
+initalize_spatial_db.py
+
+# File di sistema (se usi Mac/Windows)
+.DS_Store
+Thumbs.db
