@@ -34,9 +34,9 @@ class TransactionGraph:
         """Aggiungi transazione al grafo (streaming real-time)."""
         from_iban = trans.get('sender_iban', trans.get('from_iban', ''))
         to_iban = trans.get('recipient_iban', trans.get('to_iban', ''))
-        amount = float(trans['amount'])
-        timestamp = trans['timestamp']
-        user_id = trans.get('user_id', '')
+        amount = float(trans.get('amount', trans.get('Amount', 0.0)))
+        timestamp = trans.get('timestamp', trans.get('Timestamp', '2026-01-01T00:00:00'))
+        user_id = trans.get('user_id', trans.get('userId', ''))
         vuln_score_raw = trans.get('vulnerability_score', trans.get('to_vulnerability_score', '0'))
         vuln_score_val = 0.0 if vuln_score_raw == '' or vuln_score_raw is None else float(vuln_score_raw)
         
