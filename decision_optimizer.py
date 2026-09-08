@@ -7,6 +7,7 @@ Regola autonomamente soglie per minimizzare falsi positivi.
 """
 
 import math
+import random
 from typing import Dict, List, Tuple, Optional
 from collections import defaultdict
 from datetime import datetime, timedelta
@@ -51,7 +52,7 @@ class ActionHistory:
         if actual_fraud is None:
             # Probabilità frode = 5% base + risk_score * 10%
             fraud_probability = 0.05 + risk_score * 0.10
-            is_fraud = random() < fraud_probability
+            is_fraud = random.random() < fraud_probability
         
         decision = {
             'risk_score': risk_score,
@@ -213,7 +214,7 @@ class ProbabilisticActionMatrix:
             for new_threshold in [0.90, 0.92, 0.95, 0.97, 0.99]:
                 # Simula con nuovo threshold
                 simulated_fp = sum(1 for d in self.history.decisions 
-                                  if d['risk_score'] < new_threshold and not d['is_fraud'])
+                                  if d['risk_score'] >= new_threshold and not d['is_fraud'])
                 
                 if simulated_fp <= target_loss / self.FP_COST:
                     self.thresholds['BLOCK'] = new_threshold

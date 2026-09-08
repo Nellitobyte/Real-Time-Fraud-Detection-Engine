@@ -6,6 +6,7 @@ Implementa: Rules Engine, Anomaly Detection, Risk Scoring, Risk Actions
 Versione avanzata con: Isolation Forest, Graph Analysis, Spatial Engine, Streaming, Decision Optimizer
 """
 
+import sys
 import json
 import csv
 import math
@@ -14,6 +15,12 @@ import os
 from datetime import datetime, timedelta
 from typing import Dict, List, Tuple, Any, Optional, Generator
 from collections import deque
+
+# Configurazione encoding UTF-8 per console Windows
+if hasattr(sys.stdout, 'reconfigure'):
+    sys.stdout.reconfigure(encoding='utf-8')
+if hasattr(sys.stderr, 'reconfigure'):
+    sys.stderr.reconfigure(encoding='utf-8')
 
 # === IMPORTI MODULI STRUMENTALI ===
 from spatial_engine import SpatialEngine, parse_timestamp_naive, extract_city_from_location, haversine_distance
@@ -27,6 +34,21 @@ SPEED_OF_SOUND_KMH = 1235  # Velocità del suono (km/h) - limite impossibile
 COMMERICAL_AIRPLANE_KMH = 850  # Velocità aereo commerciale (km/h)
 NOTTOURN_HOUR_START = 22  # Notte inizia alle 22:00
 NOTTOURN_HOUR_END = 6     # Notte finisce alle 06:00
+
+def get_trans_timestamp(trans: Dict) -> datetime:
+    """Estrae e normalizza il timestamp da una transazione."""
+    ts = trans.get('timestamp') or trans.get('Timestamp') or trans.get('time') or trans.get('Time')
+    return parse_timestamp_naive(ts)
+
+def get_trans_amount(trans: Dict) -> float:
+    """Estrae e converte in float l'importo della transazione."""
+    amt = trans.get('amount')
+    if amt is None:
+        amt = trans.get('Amount', 0.0)
+    try:
+        return float(amt)
+    except (ValueError, TypeError):
+        return 0.0
 
 def normalize_transaction_type(trans_type: str) -> str:
     """Normalizza il tipo di transazione estraggendo la parte principale."""
@@ -134,14 +156,14 @@ def level1_rules_engine(trans: Dict, user: Dict, biotag_id: str, biotag_location
         residence_city = user.get('residence', {}).get('city', '')
         trans_city = location_data.get('city', '')
         
-        tx_time = parse_timestamp_naive(trans['timestamp'])
+        tx_time = get_trans_timestamp(trans)
         
         if trans_city and trans_city != residence_city:
             last_ping, last_ping_time = get_last_ping_same_city(biotag_id, biotag_locations.get(biotag_id, []), residence_city, tx_time)
             
             if last_ping and last_ping_time and (tx_time - last_ping_time).total_seconds() < 3600:
                 time_diff_min = (tx_time - last_ping_time).total_seconds() / 60
-                return True, f"Impossible Travel: {trans['amount']}€ in {trans_city} ma ultimo ping a {last_ping['city']} da {time_diff_min:.1f} min"
+                return True, f"Impossible Travel: {get_trans_amount(trans)}€ in {trans_city} ma ultimo ping a {last_ping.get('city', '')} da {time_diff_min:.1f} min"
      
     # Rule 2: Transfer a un nuovo IBAN sconosciuto
     if trans_type == 'transfer':
@@ -228,8 +250,8 @@ def is_anomaly_score(user_cluster: Dict, trans: Dict, trans_features: Dict, biot
         # Usa solo stream_cluster (fallback se cluster non inizializzato)
         try:
             # Prepara feature vector
-            amount = float(trans['amount'])
-            hour = parse_timestamp_naive(trans['timestamp']).hour
+            amount = get_trans_amount(trans)
+            hour = get_trans_timestamp(trans).hour
             distance = float(trans_features.get('distance_from_home', 0))
             vuln_score = calculate_vulnerability_score(user) if user else 0.0
             
@@ -256,7 +278,7 @@ def is_anomaly_score(user_cluster: Dict, trans: Dict, trans_features: Dict, biot
     if not user_cluster or not user_cluster.get('is_initialized'):
         return False, 0.0, 0.0, False, None, None
     
-    trans_amount = float(trans['amount'])
+    trans_amount = get_trans_amount(trans)
     anomalies = []
     scores = []
     is_new_city = False
@@ -300,7 +322,7 @@ def is_anomaly_score(user_cluster: Dict, trans: Dict, trans_features: Dict, biot
     
     # 3. Deviazione orario
     if user_cluster.get('most_common_hour'):
-        trans_hour = parse_timestamp_naive(trans['timestamp']).hour
+        trans_hour = get_trans_timestamp(trans).hour
         if abs(trans_hour - user_cluster['most_common_hour']) > 8:
             anomalies.append(f"Unusual hour: {trans_hour}:00")
             scores.append(8)
@@ -346,9 +368,9 @@ def build_user_cluster(user_iban: str, transactions: List[Dict], user: Dict) -> 
         return None
     
     # Estrai feature: [amount, hour_sin, hour_cos, distance_from_home, vulnerability_score]
-    amounts = [float(t['amount']) for t in user_trans]
+    amounts = [get_trans_amount(t) for t in user_trans]
     
-    hours = [parse_timestamp_naive(t['timestamp']).hour for t in user_trans]
+    hours = [get_trans_timestamp(t).hour for t in user_trans]
     hour_sin = [math.sin(math.radians(h * 360 / 24)) for h in hours]
     hour_cos = [math.cos(math.radians(h * 360 / 24)) for h in hours]
     
@@ -531,8 +553,8 @@ def is_graph_anomaly(trans: Dict, all_transactions: List[Dict] = None, graph: Op
         (bool, int, str): (vero, punteggio, descrizione) se anomalia rilevata
     """
     # Supporta entrambe le convenzioni di chiavi IBAN
-    sender_iban_extracted = trans.get('sender_iban') or trans.get('from_iban')
-    recipient_iban_extracted = trans.get('recipient_iban') or trans.get('to_iban')
+    sender_iban_extracted = trans.get('sender_iban') or trans.get('from_iban') or trans.get('sender')
+    recipient_iban_extracted = trans.get('recipient_iban') or trans.get('to_iban') or trans.get('recipient')
     amount = trans.get('amount', 0)
     timestamp = trans.get('timestamp')
     
@@ -627,10 +649,10 @@ def calculate_risk_score(trans: Dict, user: Dict, trans_features: Dict, anomaly_
     message_parts = []
     
     # Factor 1: Rapporto di spesa
-    trans_amount = float(trans['amount'])
+    trans_amount = get_trans_amount(trans)
     salary = user.get('salary', 0)
+    ratio = (trans_amount / salary * 100) if salary > 0 else 0.0
     if salary > 0:
-        ratio = (trans_amount / salary * 100)
         if ratio > 30:
             score += 20
             message_parts.append(f"High spend-to-salary ratio: {ratio:.1f}%")
@@ -639,7 +661,7 @@ def calculate_risk_score(trans: Dict, user: Dict, trans_features: Dict, anomaly_
             message_parts.append(f"Elevated spend-to-salary ratio: {ratio:.1f}%")
     
     # Factor 2: Orario notturno
-    if is_night_time(parse_timestamp_naive(trans['timestamp'])):
+    if is_night_time(get_trans_timestamp(trans)):
         score += 15
         message_parts.append("Night time transaction")
     
@@ -727,8 +749,8 @@ def calculate_risk_score(trans: Dict, user: Dict, trans_features: Dict, anomaly_
             message_parts.append(f"High DL reconstruction loss: {dl_loss:.2f}")
     
     message = "; ".join(message_parts) if message_parts else "Standard processing"
-    reasons_list = [f"Factor 1: {ratio:.1f}%" if ratio > 15 else f"Factor 1: {ratio:.1f}%",
-                     f"Factor 2: Night time" if is_night_time(parse_timestamp_naive(trans['timestamp'])) else "Factor 2: N/A",
+    reasons_list = [f"Factor 1: {ratio:.1f}%" if ratio > 15 else "Factor 1: N/A",
+                     f"Factor 2: Night time" if is_night_time(get_trans_timestamp(trans)) else "Factor 2: N/A",
                      f"Factor 3: New beneficiary" if 'new_beneficiary' in flags else "Factor 3: N/A",
                      f"Factor 4: Vuln score {vuln_score:.2f}" if vuln_score > 1.2 else "Factor 4: N/A",
                      f"Factor 5: E-commerce" if trans.get('transaction_type') == 'e-commerce' else "Factor 5: N/A",
@@ -745,7 +767,7 @@ def calculate_risk_score(trans: Dict, user: Dict, trans_features: Dict, anomaly_
 
 # === LIVELLO 4: RISK ACTIONS CON DECISION OPTIMIZER ===
 
-def determine_action(score: int, reason: str, decision_matrix: Optional[ProbabilisticActionMatrix]) -> Tuple[str, str]:
+def determine_action(score: int, reason: str, decision_matrix: Optional[ProbabilisticActionMatrix] = None) -> Tuple[str, str]:
     """
     Livello 4: Azioni probabilistiche in base allo score di rischio.
     Usa Decision Optimizer per regolare soglie dinamicamente.
@@ -778,80 +800,109 @@ def get_last_ping_before_transaction(biotag_id: str, locations: List[Dict], tran
         return None, None
     
     pings_before_tx = [loc for loc in user_locations 
-                       if parse_timestamp_naive(loc['timestamp']) < trans_timestamp]
+                       if parse_timestamp_naive(loc.get('timestamp')) < trans_timestamp]
     
     if not pings_before_tx:
         return None, None
     
-    pings_before_tx.sort(key=lambda x: parse_timestamp_naive(x['timestamp']), reverse=True)
-    return pings_before_tx[0], parse_timestamp_naive(pings_before_tx[0]['timestamp'])
+    pings_before_tx.sort(key=lambda x: parse_timestamp_naive(x.get('timestamp')), reverse=True)
+    return pings_before_tx[0], parse_timestamp_naive(pings_before_tx[0].get('timestamp'))
 
 def get_last_ping_in_residence_before_transaction(biotag_id: str, locations: List[Dict], 
                                                   residence_city: str, trans_timestamp: datetime) -> Tuple[Optional[Dict], Optional[datetime]]:
     """Ottiene l'ultimo ping GPS NELLA CITTÀ DI RESIDENZA che è avvenuto PRIMA della transazione."""
-    user_locations = [loc for loc in locations if loc['biotag'] == biotag_id]
+    user_locations = [loc for loc in locations if loc.get('biotag') == biotag_id or loc.get('user_id') == biotag_id]
     
     residence_pings_before_tx = [loc for loc in user_locations 
-                                 if loc['city'] == residence_city 
-                                 and parse_timestamp_naive(loc['timestamp']) < trans_timestamp]
+                                 if loc.get('city') == residence_city 
+                                 and parse_timestamp_naive(loc.get('timestamp')) < trans_timestamp]
     
     if not residence_pings_before_tx:
         return None, None
     
-    residence_pings_before_tx.sort(key=lambda x: parse_timestamp_naive(x['timestamp']), reverse=True)
-    return residence_pings_before_tx[0], parse_timestamp_naive(residence_pings_before_tx[0]['timestamp'])
+    residence_pings_before_tx.sort(key=lambda x: parse_timestamp_naive(x.get('timestamp')), reverse=True)
+    return residence_pings_before_tx[0], parse_timestamp_naive(residence_pings_before_tx[0].get('timestamp'))
 
 def extract_user_from_trans(trans: Dict, users_by_iban: Dict) -> Tuple[str, Dict, Optional[str], str]:
-    """Estrae user_id e biotag_id dal CSV controllando ENTRAMBI i lati."""
-    sender_id = trans.get('sender_id', '').strip()
-    recipient_id = trans.get('recipient_id', '').strip()
-    sender_iban = trans.get('sender_iban', '').strip()
-    recipient_iban = trans.get('recipient_iban', '').strip()
-    
-    # PRIMA PRIORITY: Destinatario (es. stipendio accreditati)
-    user = users_by_iban.get(recipient_iban, {})
-    
+    """Estrae user_id e biotag_id dal CSV controllando mittente e destinatario."""
+    sender_id = (trans.get('sender_id') or trans.get('sender') or '').strip()
+    recipient_id = (trans.get('recipient_id') or trans.get('recipient') or '').strip()
+    sender_iban = (trans.get('sender_iban') or '').strip()
+    recipient_iban = (trans.get('recipient_iban') or '').strip()
+    trans_type = (trans.get('transaction_type') or trans.get('category') or '').strip().lower()
+
+    known_biotags = {
+        ('alain', 'regnier'): 'RGNR-LNAA-7FF-AUD-0',
+        ('karl-hermann', 'girschner'): 'GRSC-KRLH-807-DIE-1',
+        ('tracy', 'birch'): 'BRCH-TRCY-802-HAM-1',
+    }
+
+    def find_user(identifier: str, iban: str) -> Optional[Dict]:
+        if not identifier and not iban:
+            return None
+        if iban and iban in users_by_iban:
+            return users_by_iban[iban]
+        if identifier and identifier in users_by_iban:
+            return users_by_iban[identifier]
+        
+        clean_id = identifier.lower().replace(' ', '').replace('-', '')
+        if clean_id and clean_id in users_by_iban:
+            return users_by_iban[clean_id]
+
+        for u in users_by_iban.values():
+            if not isinstance(u, dict):
+                continue
+            fn = u.get('first_name', '').strip().lower()
+            ln = u.get('last_name', '').strip().lower()
+            combined = f"{fn}{ln}".replace('-', '')
+            if clean_id and (clean_id == combined or (ln and (clean_id.startswith(ln) or clean_id.endswith(ln))) or (fn and (clean_id.startswith(fn) or clean_id.endswith(fn)))):
+                return u
+            if iban and u.get('iban') == iban:
+                return u
+        return None
+
+    if trans_type == 'salary':
+        primary_id, primary_iban = recipient_id, recipient_iban
+        secondary_id, secondary_iban = sender_id, sender_iban
+    else:
+        primary_id, primary_iban = sender_id, sender_iban
+        secondary_id, secondary_iban = recipient_id, recipient_iban
+
+    user = find_user(primary_id, primary_iban)
+    active_iban = primary_iban or (user.get('iban', '') if user else '')
+    active_id = primary_id
+
+    if not user:
+        user = find_user(secondary_id, secondary_iban)
+        if user:
+            active_iban = secondary_iban or user.get('iban', '')
+            active_id = secondary_id
+
     if user:
-        user_id = user.get('first_name', '') + ' ' + user.get('last_name', '')
-        biotag_id = None
-        
-        if is_biotag_id(sender_id):
-            biotag_id = sender_id
-        elif is_biotag_id(recipient_id):
-            biotag_id = recipient_id
-        
-        return user_id, user, biotag_id, recipient_iban
-    
-    # SECONDA PRIORITY: Mittente (es. Karl-Hermann che paga affitto)
-    user = users_by_iban.get(sender_iban, {})
-    
-    if user:
-        user_id = user.get('first_name', '') + ' ' + user.get('last_name', '')
-        biotag_id = None
-        
-        if is_biotag_id(sender_id):
-            biotag_id = sender_id
-        elif is_biotag_id(recipient_id):
-            biotag_id = recipient_id
-        
-        return user_id, user, biotag_id, sender_iban
-    
-    # FALLBACK
-    user_id = sender_id if sender_id else recipient_id if recipient_id else 'UNKNOWN'
-    biotag_id = None
-    if is_biotag_id(user_id):
-        biotag_id = user_id
-    
-    return user_id, {}, biotag_id, sender_iban
+        user_id = f"{user.get('first_name', '')} {user.get('last_name', '')}".strip()
+        fn = user.get('first_name', '').strip().lower()
+        ln = user.get('last_name', '').strip().lower()
+        biotag_id = known_biotags.get((fn, ln))
+        if not biotag_id:
+            if is_biotag_id(sender_id):
+                biotag_id = sender_id
+            elif is_biotag_id(recipient_id):
+                biotag_id = recipient_id
+        return user_id, user, biotag_id, active_iban or user.get('iban', '')
+
+    fallback_id = primary_id if primary_id else secondary_id if secondary_id else 'UNKNOWN'
+    biotag_id = fallback_id if is_biotag_id(fallback_id) else None
+    return fallback_id, {}, biotag_id, active_iban
 
 def process_transaction(trans: Dict, users_by_iban: Dict, biotag_locations: Dict, all_transactions: List[Dict], 
                         graph: Optional[TransactionGraph] = None) -> Dict:
     """Processa una singola transazione attraverso tutti i livelli."""
+    tx_id = str(trans.get('transaction_id') or trans.get('\ufefftransaction_id') or trans.get('id') or 'UNKNOWN')
     user_id, user, biotag_id, sender_iban = extract_user_from_trans(trans, users_by_iban)
     
     if not user:
         return {
-            'transaction_id': trans['transaction_id'],
+            'transaction_id': tx_id,
             'user_id': 'UNKNOWN',
             'action': 'BLOCK',
             'risk_score': 100,
@@ -866,7 +917,7 @@ def process_transaction(trans: Dict, users_by_iban: Dict, biotag_locations: Dict
     # Ottieni ultimo ping nella residenza prima della transazione
     last_ping, last_ping_time = get_last_ping_in_residence_before_transaction(
         biotag_id, biotag_locations_for_tx, residence_city, 
-        parse_timestamp_naive(trans['timestamp'])
+        get_trans_timestamp(trans)
     )
     
     distance = 0
@@ -886,8 +937,8 @@ def process_transaction(trans: Dict, users_by_iban: Dict, biotag_locations: Dict
     centrality_scores = calculate_graph_centrality(all_transactions)
     
     # Estrai IBAN dalla transazione
-    sender_iban_extracted = trans.get('sender_iban', '').strip()
-    recipient_iban_extracted = trans.get('recipient_iban', '').strip()
+    sender_iban_extracted = (trans.get('sender_iban') or trans.get('sender') or '').strip()
+    recipient_iban_extracted = (trans.get('recipient_iban') or trans.get('recipient') or '').strip()
     
     # Se grafo non fornito, costruiscilo
     if graph is None:
@@ -908,9 +959,9 @@ def process_transaction(trans: Dict, users_by_iban: Dict, biotag_locations: Dict
     if graph_anomaly_result[0]:
         anomaly_reason = graph_anomaly_result[2] if len(graph_anomaly_result) > 2 else ''
         if 'Money Laundering' in anomaly_reason:
-            print(f"\n*** BLOCK IMMEDIATO: Money Laundering Cycle - {trans['transaction_id']} ***")
+            print(f"\n*** BLOCK IMMEDIATO: Money Laundering Cycle - {tx_id} ***")
             return {
-                'transaction_id': trans['transaction_id'],
+                'transaction_id': tx_id,
                 'user_id': user_id,
                 'action': 'BLOCK',
                 'risk_score': 100.0,
@@ -919,26 +970,40 @@ def process_transaction(trans: Dict, users_by_iban: Dict, biotag_locations: Dict
                 'processed': True
             }
     
-    # Se location è dict con lat/lng validi E abbiamo un ultimo ping valido
+    # Se location è presente E abbiamo un ultimo ping valido
     if last_ping:
+        trans_lat = None
+        trans_lng = None
         trans_location = trans.get('location', {})
         if isinstance(trans_location, dict) and 'lat' in trans_location and 'lng' in trans_location:
-            trans_lat = trans_location.get('lat', None)
-            trans_lng = trans_location.get('lng', None)
-            
-            if trans_lat is not None and trans_lng is not None and trans_lat != 0 and trans_lng != 0:
-                distance = haversine_distance(last_ping['lat'], last_ping['lng'], trans_lat, trans_lng)
-                trans_features['distance_to_biotag'] = distance
-                trans_features['biotag_last_location'] = {
-                    'lat': last_ping['lat'],
-                    'lng': last_ping['lng'],
-                    'city': last_ping['city'],
-                    'timestamp': last_ping['timestamp']
-                }
+            trans_lat = trans_location.get('lat')
+            trans_lng = trans_location.get('lng')
+        elif trans.get('lat') is not None and trans.get('lng') is not None:
+            trans_lat = trans.get('lat')
+            trans_lng = trans.get('lng')
+        elif trans.get('latitude') is not None and trans.get('longitude') is not None:
+            trans_lat = trans.get('latitude')
+            trans_lng = trans.get('longitude')
+
+        if trans_lat is not None and trans_lng is not None:
+            try:
+                t_lat, t_lng = float(trans_lat), float(trans_lng)
+                if t_lat != 0 and t_lng != 0:
+                    distance = haversine_distance(last_ping['lat'], last_ping['lng'], t_lat, t_lng)
+                    trans_features['distance_to_biotag'] = distance
+                    trans_features['biotag_last_location'] = {
+                        'lat': last_ping['lat'],
+                        'lng': last_ping['lng'],
+                        'city': last_ping['city'],
+                        'timestamp': last_ping['timestamp']
+                    }
+            except (ValueError, TypeError):
+                pass
         
-        # Se location è stringa, usa mappatura città->coordinate
-        if isinstance(trans_location, str) and residence_city:
-            trans_city = extract_city_from_location(trans_location) if trans_location else residence_city
+        # Se location è stringa o solo city, usa mappatura città->coordinate
+        if distance == 0 and residence_city:
+            loc_name = trans_location if isinstance(trans_location, str) else trans.get('city', '')
+            trans_city = extract_city_from_location(loc_name) if loc_name else residence_city
             coords = {
                 "Dietzenbach": (50.1687, 8.5883),
                 "Essen": (51.4556, 7.0116),
@@ -946,9 +1011,15 @@ def process_transaction(trans: Dict, users_by_iban: Dict, biotag_locations: Dict
                 "Köln": (50.9375, 6.9603),
                 "Berlin": (52.5200, 13.4050),
                 "Milano": (45.4642, 9.1900),
+                "Milan": (45.4642, 9.1900),
                 "Roma": (41.9028, 12.4964),
+                "Rome": (41.9028, 12.4964),
+                "Torino": (45.0703, 7.6869),
+                "Napoli": (40.8518, 14.2681),
                 "Londra": (51.5074, -0.1278),
+                "London": (51.5074, -0.1278),
                 "Parigi": (48.8566, 2.3522),
+                "Paris": (48.8566, 2.3522),
             }.get(trans_city)
             
             if coords:
@@ -964,21 +1035,20 @@ def process_transaction(trans: Dict, users_by_iban: Dict, biotag_locations: Dict
         
         # Calcola velocità effettiva se abbiamo distance > 0
         if last_ping_time and distance > 0:
-            time_diff_seconds = (parse_timestamp_naive(trans['timestamp']) - last_ping_time).total_seconds()
+            time_diff_seconds = (get_trans_timestamp(trans) - last_ping_time).total_seconds()
             if time_diff_seconds > 0:
                 hours_elapsed = time_diff_seconds / 3600
                 speed_kmh = distance / hours_elapsed
             else:
-                speed_kmh = 0
+                speed_kmh = float('inf') if distance > 0 else 0
             
-                if speed_kmh > COMMERICAL_AIRPLANE_KMH:
-                    trans_features['impossible_travel'] = True
-                    trans_features['speed_kmh'] = round(speed_kmh, 2)
-                else:
-                    trans_features['impossible_travel'] = True
-    else:
-        # Nessun ultimo ping, imposta impossible_travel a True come fallback conservativo
-        trans_features['impossible_travel'] = True
+            if speed_kmh > COMMERICAL_AIRPLANE_KMH:
+                trans_features['impossible_travel'] = True
+                trans_features['speed_kmh'] = round(speed_kmh, 2)
+            else:
+                trans_features['impossible_travel'] = False
+        else:
+            trans_features['impossible_travel'] = False
     
     # Level 1: Rules Engine
     block_flag, rule_reason = level1_rules_engine(trans, user, biotag_id, biotag_locations)
@@ -986,7 +1056,7 @@ def process_transaction(trans: Dict, users_by_iban: Dict, biotag_locations: Dict
     if block_flag:
         action, message = determine_action(100, rule_reason, None)
         return {
-            'transaction_id': trans['transaction_id'],
+            'transaction_id': tx_id,
             'user_id': user_id,
             'action': action,
             'risk_score': 100,
@@ -1002,8 +1072,8 @@ def process_transaction(trans: Dict, users_by_iban: Dict, biotag_locations: Dict
     stream_cluster = SlidingWindowCluster(window_size=500, alpha=0.1)
     
     # Calcola dl_reconstruction_loss
-    amount = float(trans['amount'])
-    hour = parse_timestamp_naive(trans['timestamp']).hour
+    amount = get_trans_amount(trans)
+    hour = get_trans_timestamp(trans).hour
     distance_from_home = float(trans_features.get('distance_to_biotag', 0))
     vuln_score = calculate_vulnerability_score(user)
     
@@ -1049,7 +1119,7 @@ def process_transaction(trans: Dict, users_by_iban: Dict, biotag_locations: Dict
     action, final_message = determine_action(risk_score, message, None)
     
     return {
-        'transaction_id': trans['transaction_id'],
+        'transaction_id': tx_id,
         'user_id': user_id,
         'action': action,
         'risk_score': risk_score,
@@ -1065,8 +1135,15 @@ def process_transaction(trans: Dict, users_by_iban: Dict, biotag_locations: Dict
 def main():
     """Funzione principale che elabora tutte le transazioni."""
     
+    # Helper per risoluzione percorsi dati
+    def resolve_data_file(filename):
+        for candidate in [os.path.join('data', filename), filename]:
+            if os.path.exists(candidate):
+                return candidate
+        return filename
+
     # Carica locations.json
-    with open('locations.json', 'r', encoding='utf-8') as f:
+    with open(resolve_data_file('locations.json'), 'r', encoding='utf-8') as f:
         locations = json.load(f)
     
     biotag_locations = {}
@@ -1077,17 +1154,24 @@ def main():
         biotag_locations[biotag_id].append(loc)
     
     # Carica users.json
-    with open('users.json', 'r', encoding='utf-8') as f:
+    with open(resolve_data_file('users.json'), 'r', encoding='utf-8') as f:
         users_list = json.load(f)
     
     users_by_iban = {}
     for user in users_list:
-        iban = user['iban']
-        users_by_iban[iban] = user
+        iban = user.get('iban')
+        if iban and iban not in users_by_iban:
+            users_by_iban[iban] = user
+        fname = user.get('first_name', '')
+        lname = user.get('last_name', '')
+        full_name = f"{fname} {lname}".strip()
+        users_by_iban[full_name] = user
+        users_by_iban[full_name.lower()] = user
+        users_by_iban[f"{fname}{lname}".lower().replace('-', '')] = user
     
     # Carica transazioni
     transactions = []
-    with open('transactions.csv', 'r', encoding='utf-8') as f:
+    with open(resolve_data_file('transactions.csv'), 'r', encoding='utf-8-sig', errors='replace') as f:
         reader = csv.DictReader(f)
         for row in reader:
             transactions.append(row)

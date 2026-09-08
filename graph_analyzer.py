@@ -32,8 +32,8 @@ class TransactionGraph:
     
     def add_transaction(self, trans: Dict) -> None:
         """Aggiungi transazione al grafo (streaming real-time)."""
-        from_iban = trans.get('sender_iban', trans.get('from_iban', ''))
-        to_iban = trans.get('recipient_iban', trans.get('to_iban', ''))
+        from_iban = trans.get('sender_iban') or trans.get('from_iban') or trans.get('sender') or ''
+        to_iban = trans.get('recipient_iban') or trans.get('to_iban') or trans.get('recipient') or ''
         amount = float(trans.get('amount', trans.get('Amount', 0.0)))
         timestamp = trans.get('timestamp', trans.get('Timestamp', '2026-01-01T00:00:00'))
         user_id = trans.get('user_id', trans.get('userId', ''))
@@ -85,9 +85,9 @@ class TransactionGraph:
         
         if from_iban and to_iban:
             edge_key = (from_iban, to_iban)
-            self.edges[edge_key].append({'amount': amount, 'timestamp': timestamp, 'user_id': user_id})
+            self.edges[edge_key].append({'amount': amount, 'timestamp': timestamp, 'user_id': user_id, 'from_iban': from_iban, 'to_iban': to_iban})
             reverse_key = (to_iban, from_iban)
-            self.reverse_edges[reverse_key].append({'amount': amount, 'timestamp': timestamp, 'user_id': user_id})
+            self.reverse_edges[reverse_key].append({'amount': amount, 'timestamp': timestamp, 'user_id': user_id, 'from_iban': from_iban, 'to_iban': to_iban})
         
         self._transactions.append(trans)
     
@@ -107,12 +107,11 @@ class TransactionGraph:
         return result
     
     def get_incoming_edges(self, iban: str) -> List[Dict]:
-        incoming_key = (iban, '')
-        if incoming_key not in self.reverse_edges:
-            for key in self.reverse_edges.keys():
-                if key[0] == iban:
-                    return self.reverse_edges[key]
-        return self.reverse_edges.get(incoming_key, [])
+        result = []
+        for edge_key, edge_list in self.reverse_edges.items():
+            if edge_key[0] == iban:
+                result.extend(edge_list)
+        return result
     
     def detect_money_laundering_cycles(self, cycle_length: int = 3, max_cycles_per_source: int = 3) -> List[Dict]:
         cycles_found = []
@@ -258,10 +257,9 @@ class TransactionGraph:
         
         for iban in self.nodes:
             out_degree = sum(len(edge_list) for edge_key, edge_list in self.edges.items() if edge_key[0] == iban)
-            in_edge_list = self.reverse_edges.get((iban, ''), [])
-            in_degree = len(in_edge_list)
+            in_degree = sum(len(edge_list) for edge_key, edge_list in self.reverse_edges.items() if edge_key[0] == iban)
             total_degree = out_degree + in_degree
-            max_degree = len(self.nodes) - 1 if len(self.nodes) > 1 else 1
+            max_degree = 2 * (len(self.nodes) - 1) if len(self.nodes) > 1 else 1
             
             centrality[iban] = {
                 'degree_centrality': min(1.0, total_degree / max_degree),
@@ -270,30 +268,41 @@ class TransactionGraph:
                 'total_degree': total_degree
             }
         
-        pages = {iban: 0.1 / len(self.nodes) for iban in self.nodes}
+        num_nodes = len(self.nodes)
+        pages = {iban: 1.0 / num_nodes for iban in self.nodes} if num_nodes > 0 else {}
         damping = 0.85
         
         for _ in range(100):
             prev_pages = pages.copy()
             changed = False
+            
+            # Rank from dangling nodes (nodes with 0 outgoing transactions)
+            dangling_sum = sum(prev_pages[n] for n in self.nodes if not any(k[0] == n for k, el in self.edges.items() if el))
+            dangling_contrib = damping * (dangling_sum / num_nodes) if num_nodes > 0 else 0.0
+
             for node in pages:
                 in_neighbors = []
                 for edge_key, edge_list in self.edges.items():
                     if edge_key[1] == node and edge_list:
                         in_neighbors.append(edge_key[0])
                 
-                if in_neighbors:
-                    total_out = sum(len(self.edges[(n, '')]) for n in in_neighbors if self.edges[(n, '')])
-                    if total_out > 0:
-                        pages[node] += damping * sum(prev_pages[n] for n in in_neighbors) / total_out
-                        if abs(pages[node] - prev_pages[node]) > 0.0001:
-                            changed = True
+                rank_sum = 0.0
+                for n in in_neighbors:
+                    total_out = sum(len(edge_list) for edge_key, edge_list in self.edges.items() if edge_key[0] == n)
+                    edge_weight = len(self.edges.get((n, node), []))
+                    if total_out > 0 and edge_weight > 0:
+                        rank_sum += prev_pages[n] * (edge_weight / total_out)
+                
+                new_rank = (1.0 - damping) / num_nodes + dangling_contrib + damping * rank_sum
+                if abs(new_rank - prev_pages[node]) > 0.0001:
+                    changed = True
+                pages[node] = new_rank
             
             if not changed:
                 break
         
         for iban in centrality:
-            centrality[iban]['pagerank'] = min(1.0, pages[iban])
+            centrality[iban]['pagerank'] = min(1.0, pages.get(iban, 0.0))
         
         self._cached_centrality = centrality
         
@@ -338,7 +347,7 @@ class TransactionGraph:
             for cycle in cycles:
                 cycle_nodes = cycle.get('nodes', [])
                 if tx_sender in cycle_nodes or tx_recipient in cycle_nodes:
-                    cycle['active_tx'] = tx['transaction_id']
+                    cycle['active_tx'] = tx.get('transaction_id') or tx.get('TransactionID') or tx.get('id') or ''
                     break
         
         return {

@@ -10,6 +10,7 @@ import json
 import time
 import math
 import logging
+import threading
 from datetime import datetime
 from typing import Dict, Any, List, Tuple
 
@@ -37,20 +38,26 @@ def calculate_vulnerability_score(user):
 
 
 def parse_timestamp_naive(timestamp):
+    if not timestamp:
+        return datetime.now()
+    if isinstance(timestamp, datetime):
+        return timestamp.replace(tzinfo=None)
+    ts = str(timestamp).strip('"\'').strip()
+    if ts.endswith('Z'):
+        ts = ts[:-1]
     try:
-        return datetime.strptime(timestamp, '%Y-%m-%dT%H:%M:%S')
+        if 'T' in ts:
+            return datetime.fromisoformat(ts).replace(tzinfo=None)
+        if len(ts) >= 10:
+            return datetime.strptime(ts[:10], '%Y-%m-%d')
+        return datetime.now()
     except (ValueError, TypeError):
         return datetime.now()
 
- 
+
 def parse_timestamp_full(timestamp):
-    """Parsing completo del timestamp incluso Z."""
-    try:
-        if timestamp.endswith('Z'):
-            timestamp = timestamp[:-1] + '+00:00'
-        return datetime.fromisoformat(timestamp.replace('Z', '+00:00'))
-    except (ValueError, TypeError):
-        return datetime.now()
+    """Parsing completo del timestamp garantendo datetime naive per confronti sicuri."""
+    return parse_timestamp_naive(timestamp)
 
 
 def haversine_distance(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
@@ -71,8 +78,8 @@ def is_graph_anomaly(trans, graph):
     features = graph.get_risk_features(trans)
     cycles = features.get('money_laundering_cycles', [])
     if cycles:
-        sender_iban = trans.get('sender_iban', '')
-        recipient_iban = trans.get('recipient_iban', '')
+        sender_iban = trans.get('sender_iban') or trans.get('from_iban') or trans.get('sender') or ''
+        recipient_iban = trans.get('recipient_iban') or trans.get('to_iban') or trans.get('recipient') or ''
         sender_in_cycles = any(sender_iban in cycle.get('nodes', []) for cycle in cycles)
         recipient_in_cycles = any(recipient_iban in cycle.get('nodes', []) for cycle in cycles)
         if sender_in_cycles or recipient_in_cycles:
@@ -291,6 +298,8 @@ def build_consumer_closures(all_transactions, users_by_iban, broker, streaming_e
     if not isinstance(user_location_cache, dict):
         user_location_cache = {}
     
+    dashboard_lock = threading.Lock()
+    
     # Mappa campi CSV vecchi a nuovi nomi
     CSV_FIELD_MAPPING = {
         'sender': 'sender_iban',
@@ -306,21 +315,31 @@ def build_consumer_closures(all_transactions, users_by_iban, broker, streaming_e
     def process_incoming_transaction(trans_msg):
         trans = trans_msg
         
-        # Mappa campi CSV vecchi a nuovi nomi
-        trans_mapped = {}
+        # Mappa campi CSV preservando tutti i campi originali
+        trans_for_calc = dict(trans)
         for old_field, new_field in CSV_FIELD_MAPPING.items():
             if old_field in trans:
-                trans_mapped[new_field] = trans[old_field]
+                trans_for_calc[new_field] = trans[old_field]
         
-        # Usa trans_mapped se esiste, altrimenti usa trans originale
-        trans_for_calc = trans_mapped if trans_mapped else trans
+        sender_val = trans_for_calc.get('sender_iban') or trans.get('sender', '')
+        user_dict = users_by_iban.get(sender_val, None)
         
-        user_dict = users_by_iban.get(trans.get('sender_iban', ''), None)
+        if user_dict is None and sender_val:
+            clean_s = str(sender_val).lower().replace(' ', '').replace('-', '')
+            user_dict = users_by_iban.get(clean_s, None)
+            if user_dict is None:
+                for u in users_by_iban.values():
+                    if isinstance(u, dict):
+                        fn = u.get('first_name', '').strip().lower()
+                        ln = u.get('last_name', '').strip().lower()
+                        if clean_s and (clean_s == f"{fn}{ln}".replace('-', '') or (ln and (clean_s.startswith(ln) or clean_s.endswith(ln))) or (fn and (clean_s.startswith(fn) or clean_s.endswith(fn)))):
+                            user_dict = u
+                            break
         
         # Se non troviamo l'utente, creiamo un utente di base
         if user_dict is None:
             user_dict = {
-                'iban': trans.get('sender_iban', ''),
+                'iban': sender_val,
                 'name': 'Unknown User',
                 'features': {},
                 'biotag_locations': [],
@@ -332,20 +351,25 @@ def build_consumer_closures(all_transactions, users_by_iban, broker, streaming_e
         
         trans_features = {}
         user_biologics = user.get('biotag_locations', [])
+        recipient_val = trans_for_calc.get('recipient_iban') or trans.get('recipient', '')
+        city_val = trans_for_calc.get('city') or trans.get('city', '')
         location_info, distance_to_biotag, biotag_info = spatial_engine.check_location(
-            trans.get('recipient_iban', trans.get('Recipient_Iban', '')), streaming_engine, 
-            user_biologics, trans.get('city', ''), user.get('biotag_id')
+            recipient_val, streaming_engine, 
+            user_biologics, city_val, user.get('biotag_id')
         )
         trans_features['distance_to_biotag'] = float(distance_to_biotag) if distance_to_biotag else 0.0
         trans_features['biotag_info'] = biotag_info
         trans_features['location_info'] = location_info
-        amount = float(trans.get('amount', 0))
+        try:
+            amount = float(trans.get('amount') or 0.0)
+        except (ValueError, TypeError):
+            amount = 0.0
         hour = parse_timestamp_naive(trans.get('timestamp', '2026-01-01T14:00:00')).hour
         distance_from_home = float(trans_features.get('distance_to_biotag', 0.0))
         vuln_score = float(calculate_vulnerability_score(user)) if calculate_vulnerability_score(user) else 0.0
         trans_cluster_stats = streaming_engine.add_transaction(amount, hour, distance_from_home, vuln_score, datetime.now())
         anomaly_score = trans_cluster_stats.get('anomaly_probability', 0.0)
-        is_anom, graph_anomaly_score, graph_anomaly_reason = is_graph_anomaly(trans, graph_analyzer)
+        is_anom, graph_anomaly_score, graph_anomaly_reason = is_graph_anomaly(trans_for_calc, graph_analyzer)
         
         # Calcola risk_score passando user_location_cache
         risk_score, dl_loss_message, message, xai_explanation = calculate_risk_score(
@@ -358,26 +382,36 @@ def build_consumer_closures(all_transactions, users_by_iban, broker, streaming_e
         tx_id = trans_for_calc.get('transaction_id', trans_for_calc.get('TransactionID', 'UNKNOWN_TX'))
         print(f"[{action}] TX #{tx_id} | Score: {risk_score} | {final_message}")
         
+        try:
+            lat_val = float(trans_for_calc.get('latitude') or trans_for_calc.get('lat') or 0.0)
+        except (ValueError, TypeError):
+            lat_val = 0.0
+        try:
+            lng_val = float(trans_for_calc.get('longitude') or trans_for_calc.get('lng') or 0.0)
+        except (ValueError, TypeError):
+            lng_val = 0.0
+
         dashboard_data = {
             "timestamp": datetime.now().isoformat(),
-            "transaction_id": trans_for_calc.get('transaction_id', trans_for_calc.get('TransactionID', 'UNKNOWN_TX')),
-            "latitude": float(trans_for_calc.get('latitude', 0)),
-            "longitude": float(trans_for_calc.get('longitude', 0)),
+            "transaction_id": str(tx_id),
+            "latitude": lat_val,
+            "longitude": lng_val,
             "action": action,
             "risk_score": risk_score,
             "xai_explanation": xai_explanation or ""
         }
         
-        try:
-            with open(dashboard_file, 'r', encoding='utf-8') as df:
-                dashboard_log = json.load(df)
-        except (FileNotFoundError, json.JSONDecodeError):
-            dashboard_log = {"data": []}
-        
-        dashboard_log['data'].append(dashboard_data)
-        
-        with open(dashboard_file, 'w', encoding='utf-8') as df:
-            json.dump(dashboard_log, df, indent=2, ensure_ascii=False)
+        with dashboard_lock:
+            try:
+                with open(dashboard_file, 'r', encoding='utf-8') as df:
+                    dashboard_log = json.load(df)
+            except (FileNotFoundError, json.JSONDecodeError):
+                dashboard_log = {"data": []}
+            
+            dashboard_log['data'].append(dashboard_data)
+            
+            with open(dashboard_file, 'w', encoding='utf-8') as df:
+                json.dump(dashboard_log, df, indent=2, ensure_ascii=False)
         
     def monitor_alerts(alert_msg):
         print()
@@ -417,7 +451,15 @@ def main():
         users_list = json.load(f)
     users_by_iban = {}
     for user in users_list:
-        users_by_iban[user['iban']] = user
+        iban = user.get('iban')
+        if iban and iban not in users_by_iban:
+            users_by_iban[iban] = user
+        fname = user.get('first_name', '')
+        lname = user.get('last_name', '')
+        full_name = f"{fname} {lname}".strip()
+        users_by_iban[full_name] = user
+        users_by_iban[full_name.lower()] = user
+        users_by_iban[f"{fname}{lname}".lower().replace('-', '')] = user
     
     with open('data/transactions.csv', 'r', encoding='utf-8-sig', errors='replace') as f:
         reader = csv.DictReader((line.replace('\0', '') for line in f))

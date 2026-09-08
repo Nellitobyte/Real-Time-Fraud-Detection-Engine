@@ -5,8 +5,14 @@ Inizializza database Spatialite con struttura corretta.
 Crea tabelle e indici R-Tree per geofencing efficiente.
 """
 
+import sys
 import sqlite3
 import os
+
+if hasattr(sys.stdout, 'reconfigure'):
+    sys.stdout.reconfigure(encoding='utf-8')
+if hasattr(sys.stderr, 'reconfigure'):
+    sys.stderr.reconfigure(encoding='utf-8')
 
 def initialize_spatial_database():
     """Inizializza database Spatialite con struttura spaziale."""
@@ -18,7 +24,7 @@ def initialize_spatial_database():
     print("=" * 70)
     
     if not os.path.exists(db_path):
-        print(f"\n⚠️  Database {db_path} non esiste, creerò un nuovo...")
+        print(f"\n[WARNING] Database {db_path} non esiste, ne creero uno nuovo...")
         print("-" * 70)
     
     conn = sqlite3.connect(db_path)
@@ -26,8 +32,11 @@ def initialize_spatial_database():
     
     try:
         print("\n[1/4] Inizializzazione metadati spaziali...")
-        cursor.execute("SELECT InitSpatialMetaData(1)")
-        print("  ✓ InitSpatialMetaData() completato")
+        try:
+            cursor.execute("SELECT InitSpatialMetaData(1)")
+            print("  [OK] InitSpatialMetaData() completato")
+        except sqlite3.OperationalError:
+            print("  [WARNING] SpatiaLite C-extension non attiva (fallback tabelle SQLite standard)")
         
         print("\n[2/4] Creazione tabella user_locations...")
         cursor.execute("""
@@ -36,19 +45,22 @@ def initialize_spatial_database():
                 user_id TEXT NOT NULL,
                 timestamp DATETIME NOT NULL,
                 city TEXT,
-                geom GEOMETRY(POINT, 4326)
+                geom TEXT
             )
         """)
-        print("  ✓ Tabella user_locations creata")
+        print("  [OK] Tabella user_locations creata")
         
         print("\n[3/4] Creazione colonna geom e indici spaziali...")
-        cursor.execute("SELECT AddGeometryColumn('user_locations', 'geom', 4326, 'POINT', 'XY')")
-        cursor.execute("SELECT CreateSpatialIndex('user_locations', 'geom')")
+        try:
+            cursor.execute("SELECT AddGeometryColumn('user_locations', 'geom', 4326, 'POINT', 'XY')")
+            cursor.execute("SELECT CreateSpatialIndex('user_locations', 'geom')")
+            print("  [OK] Colonna geom spaziale e indice R-Tree creati")
+        except sqlite3.OperationalError:
+            print("  [WARNING] Indici R-Tree non disponibili senza SpatiaLite DLL")
+
         cursor.execute("CREATE INDEX IF NOT EXISTS idx_user_locations_user_id ON user_locations(user_id)")
         cursor.execute("CREATE INDEX IF NOT EXISTS idx_user_locations_city ON user_locations(city)")
-        print("  ✓ Colonna geom aggiunta")
-        print("  ✓ Indice R-Tree creato")
-        print("  ✓ Indici convenzionali creati")
+        print("  [OK] Indici convenzionali creati")
         
         print("\n[4/4] Verifica struttura database...")
         cursor.execute("SELECT name, sql FROM sqlite_master WHERE type='table'")
@@ -79,7 +91,7 @@ def initialize_spatial_database():
         return True
         
     except Exception as e:
-        print(f"\n⚠️  Errore: {e}")
+        print(f"\n[ERROR] Errore: {e}")
         import traceback
         traceback.print_exc()
         conn.rollback()

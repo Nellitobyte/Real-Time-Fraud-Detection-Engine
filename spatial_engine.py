@@ -4,6 +4,7 @@
 Spatial Engine - DB Spatialite con Fallback In-Memory
 """
 
+import re
 import math
 import unicodedata
 import sqlite3
@@ -108,12 +109,17 @@ class SpatialEngine:
         if self.db_mode != "spatialite":
             return 0
         
-        if not os.path.exists(self.LOCATIONS_FILE):
-            logger.info(f"locations.json not found at {self.LOCATIONS_FILE}, skipping seeding")
-            return 0
+        loc_file = self.LOCATIONS_FILE
+        if not os.path.exists(loc_file):
+            candidate = os.path.join('data', self.LOCATIONS_FILE)
+            if os.path.exists(candidate):
+                loc_file = candidate
+            else:
+                logger.info(f"locations.json not found at {self.LOCATIONS_FILE}, skipping seeding")
+                return 0
         
         try:
-            with open(self.LOCATIONS_FILE, 'r', encoding='utf-8') as f:
+            with open(loc_file, 'r', encoding='utf-8') as f:
                 locations = json.load(f)
             
             conn = sqlite3.connect(self.db_path)
@@ -223,7 +229,7 @@ class SpatialEngine:
         result = self.replace_static_city_lookup(city, biotag_id or '')
         
         if isinstance(result, tuple) and len(result) == 3:
-            is_new_city = result[0] == "IS_NEW_CITY"
+            is_new_city = (result[0] == 0.0 and result[1] == 0.0) or (result[0] == "IS_NEW_CITY")
             distance = 100.0 if is_new_city else 0.0
             return (
                 f"NEW CITY ALERT: {result[2]} - mai registrata" if is_new_city else f"Location: {result[2]}",
@@ -247,6 +253,7 @@ class SpatialEngine:
         
         try:
             conn = sqlite3.connect(self.db_path)
+            conn.row_factory = sqlite3.Row
             cursor = conn.cursor()
             
             cutoff_date = (datetime.now() - timedelta(days=days)).isoformat()
@@ -400,13 +407,23 @@ class SpatialEngine:
             
             locations = []
             for row in rows:
+                geom_str = str(row[3]) if row[3] else ''
+                lat, lng = None, None
+                if geom_str:
+                    clean_geom = re.sub(r'^[A-Za-z]+\s*\(\s*|\s*\)$', '', geom_str).strip()
+                    coords = clean_geom.split()
+                    if len(coords) == 2:
+                        try:
+                            lng, lat = float(coords[0]), float(coords[1])
+                        except (ValueError, TypeError):
+                            lat, lng = None, None
                 locations.append({
                     'user_id': row[0],
                     'timestamp': row[1],
                     'city': row[2],
                     'geom': row[3],
-                    'lat': float(row[3].y) if row[3] else None,
-                    'lng': float(row[3].x) if row[3] else None,
+                    'lat': lat,
+                    'lng': lng,
                     'distance_from_center': 0
                 })
             
@@ -435,36 +452,63 @@ class SpatialEngine:
             self._haversine_distance(lat1, lon1, lat1, lon2)
         )
     
-    def replace_static_city_lookup(self, location_str: str, user_id: str) -> Tuple[float, float, str]:
+    def replace_static_city_lookup(self, location_str: str, user_id: Optional[str] = None) -> Tuple[float, float, str]:
         if not location_str:
             return (0.0, 0.0, 'UNKNOWN')
             
         city = location_str.split(" - ")[0].strip() if " - " in location_str else location_str.strip()
         city_lower = city.lower()
         
+        city_fallbacks = {
+            'milano': (45.4642, 9.1900),
+            'milan': (45.4642, 9.1900),
+            'roma': (41.9028, 12.4964),
+            'rome': (41.9028, 12.4964),
+            'torino': (45.0703, 7.6869),
+            'turin': (45.0703, 7.6869),
+            'napoli': (40.8518, 14.2681),
+            'naples': (40.8518, 14.2681),
+            'berlin': (52.5200, 13.4050),
+            'audincourt': (47.4836, 6.8403),
+            'hampstead': (51.5541, -0.1744),
+            'dietzenbach': (50.0100, 8.7800),
+            'essen': (51.4556, 7.0116),
+            'frankfurt am main': (50.1109, 8.6821),
+            'koln': (50.9375, 6.9603),
+            'new york': (40.7128, -74.0060),
+            'londra': (51.5074, -0.1278),
+            'london': (51.5074, -0.1278),
+            'parigi': (48.8566, 2.3522),
+            'paris': (48.8566, 2.3522),
+        }
+
         if user_id and self._in_memory_mode:
             user_history = self.spatial_index.get(user_id, [])
             for ping in user_history:
                 if ping.get('city', '').lower() == city_lower:
-                    lat = ping['lat'] if ping['lat'] else 0.0
-                    lng = ping['lng'] if ping['lng'] else 0.0
+                    lat = ping['lat'] if ping.get('lat') else 0.0
+                    lng = ping['lng'] if ping.get('lng') else 0.0
                     return (float(lat), float(lng), city)
-        
+
+        if city_lower in city_fallbacks:
+            lat, lng = city_fallbacks[city_lower]
+            return (lat, lng, city)
+
         try:
             conn = sqlite3.connect(self.db_path)
-            conn.row_factory = sqlite3.Row
             cursor = conn.cursor()
-            
-            cursor.execute("SELECT lat, lng, city FROM user_locations WHERE city_lower = ?", (city_lower,))
+            cursor.execute("SELECT geom, city FROM user_locations WHERE LOWER(city) = ? LIMIT 1", (city_lower,))
             row = cursor.fetchone()
             conn.close()
             
-            if row and row['lat'] is not None:
-                lat = float(row['lat'])
-                lng = float(row['lng'])
-                return (lat, lng, city)
-            else:
-                return (0.0, 0.0, city)
+            if row and row[0]:
+                geom_str = str(row[0])
+                clean_geom = re.sub(r'^[A-Za-z]+\s*\(\s*|\s*\)$', '', geom_str).strip()
+                coords = clean_geom.split()
+                if len(coords) == 2:
+                    lng, lat = float(coords[0]), float(coords[1])
+                    return (lat, lng, city)
+            return (0.0, 0.0, city)
                 
         except Exception as e:
             logger.warning(f"replace_static_city_lookup errore: {e}")
@@ -490,19 +534,23 @@ class SpatialEngine:
 def parse_timestamp_naive(timestamp_str: str) -> datetime:
     if not timestamp_str:
         return datetime.now()
+    if isinstance(timestamp_str, datetime):
+        return timestamp_str.replace(tzinfo=None)
     
-    ts_clean = timestamp_str.replace('Z', '+00:00')
-    ts_clean = ts_clean.strip('"\'')
+    ts_clean = str(timestamp_str).strip('"\'').strip()
+    if ts_clean.endswith('Z'):
+        ts_clean = ts_clean[:-1]
     
     try:
         if 'T' in ts_clean:
-            return datetime.fromisoformat(ts_clean)
+            dt = datetime.fromisoformat(ts_clean)
+            return dt.replace(tzinfo=None)
         
         if len(ts_clean) >= 10:
             return datetime.strptime(ts_clean[:10], '%Y-%m-%d')
         
         return datetime.now()
-    except ValueError:
+    except (ValueError, TypeError):
         return datetime.now()
 
 def extract_city_from_location(location_str: str) -> str:

@@ -202,7 +202,7 @@ def main():
         writer.writerows(transazioni)
     
     num_righe = len(transazioni) + 1  # +1 per header
-    print(f"\n✓ Dataset generato: {OUTPUT_FILE} con {num_righe} righe")
+    print(f"\n[OK] Dataset generato: {OUTPUT_FILE} con {num_righe} righe")
     print(f"  - {count_frodi} transazioni fraudolenti inserite")
     print(f"  - Frodi: Importo Estremo, Impossible Travel, Combinazioni, Money Laundering")
 

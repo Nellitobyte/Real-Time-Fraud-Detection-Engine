@@ -7,6 +7,7 @@ Visualizza in tempo reale le transazioni, alert e spiegazioni XAI
 
 import streamlit as st
 import json
+import os
 import pandas as pd
 import time
 from datetime import datetime
@@ -15,7 +16,6 @@ from streamlit_folium import st_folium
 # Impostazioni pagina
 st.set_page_config(
     page_title="Enterprise Fraud Detection System",
-    page_icon="🛡️",
     layout="wide",
     initial_sidebar_state="expanded"
 )
@@ -34,13 +34,22 @@ st.markdown("""
 # Caricamento dati dashboard
 def load_dashboard_data():
     """Carica i dati dal file live_dashboard_data.json"""
-    dashboard_file = 'live_dashboard_data.json'
-    try:
-        with open(dashboard_file, 'r', encoding='utf-8') as f:
-            data = json.load(f)
-        return data.get('data', [])
-    except FileNotFoundError:
-        return []
+    script_dir = os.path.dirname(os.path.abspath(__file__)) if '__file__' in globals() else '.'
+    candidates = [
+        os.path.join(script_dir, 'live_dashboard_data.json'),
+        os.path.join(script_dir, 'data', 'live_dashboard_data.json'),
+        'live_dashboard_data.json',
+        'data/live_dashboard_data.json'
+    ]
+    for path in candidates:
+        if os.path.exists(path):
+            try:
+                with open(path, 'r', encoding='utf-8') as f:
+                    data = json.load(f)
+                return data.get('data', [])
+            except Exception:
+                pass
+    return []
 
 def load_metrics():
     """Calcola metriche aggregate dai dati"""
@@ -70,33 +79,30 @@ def load_metrics():
 
 # Header con metriche
 st.markdown('<div class="header-title">', unsafe_allow_html=True)
-st.markdown('<h1 style="text-align:center; margin:0;">🛡️ Enterprise Fraud Detection System</h1>', unsafe_allow_html=True)
+st.markdown('<h1 style="text-align:center; margin:0;">Enterprise Fraud Detection System</h1>', unsafe_allow_html=True)
 st.markdown('</div>', unsafe_allow_html=True)
 
 col1, col2, col3, col4, col5 = st.columns(5)
 
+metrics = load_metrics()
+
 with col1:
-    total = load_metrics()['total_transactions']
-    st.metric(label="📊 Totale Transazioni", value=total)
+    st.metric(label="Totale Transazioni", value=metrics['total_transactions'])
 
 with col2:
-    approved = load_metrics()['approved']
-    st.metric(label="✅ Approvate", value=approved)
+    st.metric(label="Approvate", value=metrics['approved'])
 
 with col3:
-    blocked = load_metrics()['blocked']
-    st.metric(label="🚫 Bloccate", value=blocked)
+    st.metric(label="Bloccate", value=metrics['blocked'])
 
 with col4:
-    mfa = load_metrics()['mfa_required']
-    st.metric(label="⚠️ MFA Required", value=mfa)
+    st.metric(label="MFA Required", value=metrics['mfa_required'])
 
 with col5:
-    fraud_rate = load_metrics()['fraud_rate']
-    st.metric(label="📉 Tasso Frode", value=f"{fraud_rate:.2f}%", delta=f"Rilevamento attivo")
+    st.metric(label="Tasso Frode", value=f"{metrics['fraud_rate']:.2f}%", delta="Rilevamento attivo")
 
 # Mappa Spaziale con Folium
-st.subheader("🌍 Mappa delle Transazioni in Tempo Reale")
+st.subheader("Mappa delle Transazioni in Tempo Reale")
 
 # Ottieni transazioni recenti per la mappa
 data = load_dashboard_data()
@@ -115,7 +121,13 @@ for tx in data:
             color = 'orange'
         else:
             color = 'green'
-        map_data.append({'lat': lat, 'lng': lng, 'color': color})
+        map_data.append({
+            'lat': lat,
+            'lng': lng,
+            'color': color,
+            'risk_score': float(tx.get('risk_score', 0)),
+            'transaction_id': str(tx.get('transaction_id', 'N/A'))
+        })
 
 if map_data:
     # Calcola centro mappa
@@ -135,12 +147,14 @@ if map_data:
         # Aggiungi cerchi per ogni transazione
         for point in map_data:
             color_marker = point['color']
+            tx_id = point.get('transaction_id', 'N/A')
+            score = point.get('risk_score', 0)
             if color_marker == 'red':
-                popup_text = f"🚫 BLOCKED | Score: {point.get('risk_score', 0):.3f}"
+                popup_text = f"[{tx_id}] BLOCKED | Score: {score:.3f}"
             elif color_marker == 'orange':
-                popup_text = f"⚠️ MFA REQUIRED | Score: {point.get('risk_score', 0):.3f}"
+                popup_text = f"[{tx_id}] MFA REQUIRED | Score: {score:.3f}"
             else:
-                popup_text = f"✅ APPROVED | Score: {point.get('risk_score', 0):.3f}"
+                popup_text = f"[{tx_id}] APPROVED | Score: {score:.3f}"
             
             circle = Circle(
                 location=[point['lat'], point['lng']],
@@ -156,25 +170,32 @@ if map_data:
         st_folium(m, width=1000, height=600, returned_objects=[])
         
     except ImportError:
-        st.warning("⚠️ Folium non trovato. Installa: pip install folium streamlit-folium")
+        st.warning("[WARNING] Folium non trovato. Installa: pip install folium streamlit-folium")
     except Exception as e:
         st.error(f"Errore mappa: {str(e)}")
 else:
-    st.info("📍 Nessuna transazione geografica ancora registrata. Avvia run_streaming.py per popolare i dati.")
+    st.info("Nessuna transazione geografica ancora registrata. Avvia run_streaming.py per popolare i dati.")
 
 # Feed Alert Real-time con XAI
-st.subheader("🚨 Feed Alert Real-time (XAI)")
+st.subheader("Feed Alert Real-time (XAI)")
 
 if data:
     # Ordina per timestamp decrescente
     data_sorted = sorted(data, key=lambda x: x.get('timestamp', ''), reverse=True)
-    recent_alerts = [tx for tx in data_sorted if tx['action'] in ('BLOCK', 'MFA_REQUIRED')]
+    recent_alerts = [tx for tx in data_sorted if tx.get('action') in ('BLOCK', 'MFA_REQUIRED')]
     
     if recent_alerts:
-        # Crea dataframe
-        alerts_df = pd.DataFrame(recent_alerts)
-        alerts_df = alerts_df[['transaction_id', 'action', 'risk_score', 'xai_explanation', 'timestamp']]
-        alerts_df.columns = ['ID Transazione', 'Azione', 'Risk Score', '✡️ Spiegazione XAI', 'Orario']
+        # Crea dataframe con campi garantiti
+        alerts_records = []
+        for tx in recent_alerts:
+            alerts_records.append({
+                'ID Transazione': tx.get('transaction_id', 'N/A'),
+                'Azione': tx.get('action', 'N/A'),
+                'Risk Score': float(tx.get('risk_score', 0)),
+                'Spiegazione XAI': tx.get('xai_explanation', 'N/A'),
+                'Orario': tx.get('timestamp', 'N/A')
+            })
+        alerts_df = pd.DataFrame(alerts_records)
         
         # Formatta colonne
         alerts_df['Azione'] = alerts_df['Azione'].apply(lambda x: 
@@ -182,20 +203,20 @@ if data:
             '<span style="color:orange">' + x + '</span>' if x == 'MFA_REQUIRED' else
             '<span style="color:green">' + x + '</span>')
         alerts_df['Risk Score'] = alerts_df['Risk Score'].apply(lambda x: f'<b>{x:.3f}</b>')
-        alerts_df['✡️ Spiegazione XAI'] = alerts_df['✡️ Spiegazione XAI'].apply(
+        alerts_df['Spiegazione XAI'] = alerts_df['Spiegazione XAI'].apply(
             lambda x: f'<i><b>{x}</b></i>' if x else 'N/A'
         )
         
         # FIX APPLICATO: usare st.markdown con escape=False per renderizzare HTML
         st.markdown(alerts_df.to_html(escape=False, index=False), unsafe_allow_html=True)
     else:
-        st.info("📋 Nessuna transazione bloccata o con MFA richiesta. Tutti i pagamenti sono legittimi.")
+        st.info("Nessuna transazione bloccata o con MFA richiesta. Tutti i pagamenti sono legittimi.")
 else:
-    st.info("📊 Inizia il sistema antifrode eseguendo: python run_streaming.py")
+    st.info("Inizia il sistema antifrode eseguendo: python run_streaming.py")
     st.info("La dashboard visualizzerà in tempo reale le transazioni elaborate.")
 
 # Footer
-st.caption(f"🕐 Aggiornato: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')} | Dati: {len(load_dashboard_data())} transazioni totali")
+st.caption(f"Aggiornato: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')} | Dati: {len(load_dashboard_data())} transazioni totali")
 
 # Auto-refresh: attende 2 secondi e ricarica la pagina
 time.sleep(2)

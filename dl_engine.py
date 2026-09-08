@@ -15,9 +15,10 @@ from typing import Dict, List, Tuple, Any, Optional, Generator
 from collections import deque
 import unicodedata
 
-# === MODULI DI MACHIN LEARNING ===
+# === MODULI DI MACHINE LEARNING ===
 try:
     import numpy as np
+    numpy = np
     from sklearn.preprocessing import StandardScaler, MinMaxScaler
     from sklearn.ensemble import IsolationForest
     from sklearn.neural_network import MLPClassifier
@@ -35,6 +36,7 @@ try:
 except ImportError as e:
     print(f"Warning: ML library not available: {e}")
     # Fallback senza ML se librerie non disponibili
+    np = None
     numpy = None
     IsolationForest = None
     MLPClassifier = None
@@ -135,13 +137,16 @@ class TransactionAutoencoder:
             self.history.append(history)
         
         # Inizializza stats per normalizzazione
-        if hasattr(self.model, 'predictions_'):
-            errors = self.model.predict(X_scaled, verbose=0)
-            raw_errors = np.mean((X_scaled - errors) ** 2, axis=1)
-            if self._min_error is None:
-                self._min_error = float(raw_errors.min())
-                self._max_error = float(raw_errors.max())
-                self._error_range = self._max_error - self._min_error if self._max_error > self._min_error else 1.0
+        if self.model is not None and np is not None:
+            try:
+                predictions = self.model.predict(X_scaled, verbose=0)
+                raw_errors = np.mean((X_scaled - predictions) ** 2, axis=1)
+                if self._min_error is None:
+                    self._min_error = float(raw_errors.min())
+                    self._max_error = float(raw_errors.max())
+                    self._error_range = self._max_error - self._min_error if self._max_error > self._min_error else 1.0
+            except Exception:
+                pass
         
         self.is_trained = True
         self.retrain_counter = 0
@@ -233,9 +238,10 @@ class TransactionAutoencoder:
         raw_error = float(raw_errors[0])
         
         # Normalizza score a 0-1 usando MinMax storico
+        min_err = self._min_error if self._min_error is not None else 0.0
         if self._error_range > 0:
             # Inverti: errore alto = score alto (anomalo)
-            normalized_score = (raw_error - self._min_error) / self._error_range
+            normalized_score = (raw_error - min_err) / self._error_range
         else:
             normalized_score = 0.0
         
@@ -423,8 +429,7 @@ class TransactionIsolationForest:
 
 
 # === FUNZIONI ORIGINALI (IMPORT PER ALTRI MODULI) ===
-
-def build_autoencoder(input_dim: int = 5, latent_dim: int = 10) -> Optional[keras.Model]:
+def build_autoencoder(input_dim: int = 5, latent_dim: int = 10) -> Optional[Any]:
     """
     Costruisce autoencoder con architettura standard.
     
@@ -443,15 +448,13 @@ def build_autoencoder(input_dim: int = 5, latent_dim: int = 10) -> Optional[kera
     
     input_layer = layers.Input(shape=(input_dim,))
     
-    # Encoder: riduzione dimensionale
+    # Encoder
     encoded = layers.Dense(16, activation='relu')(input_layer)
-    encoded = layers.Dense(8, activation='relu')(encoded)
     bottleneck = layers.Dense(latent_dim, activation='relu')(encoded)
     
-    # Decoder: ricostruzione
-    decoded = layers.Dense(8 * (input_dim // latent_dim + 1) if latent_dim > 0 else 8, activation='relu')(bottleneck)
-    decoded = layers.Dense(16, activation='relu')(decoded)
-    reconstructed = layers.Dense(input_dim, activation='linear')(decoded)
+    # Decoder
+    decoded = layers.Dense(16, activation='relu')(bottleneck)
+    reconstructed = layers.Dense(input_dim, activation='sigmoid')(decoded)
     
     model = keras.Model(inputs=input_layer, outputs=reconstructed)
     model.compile(optimizer=keras.optimizers.Adam(learning_rate=0.001), loss='mse')
@@ -459,24 +462,24 @@ def build_autoencoder(input_dim: int = 5, latent_dim: int = 10) -> Optional[kera
     return model
 
 
-def build_user_normal_cluster(biotag_id: str, user_data: Dict) -> Optional[Dict]:
+def get_default_cluster_profile(user_data: Dict) -> Dict:
     """
-    Costruisce cluster utente normale.
+    Crea profilo cluster di fallback per utente senza storico.
     
     Args:
-        biotag_id: ID biotag utente
-        user_data: Dati utente
+        user_data: Dati utente (da users.json)
     
     Returns:
-        Cluster config o None
+        Profilo cluster base con soglie euristiche
     """
-    if tf or keras is None:
-        return None
-    
-    # Logica per determinare tipo utente e costruire cluster
-    # Implementazione semplificata
     return {
-        'biotag_id': biotag_id,
+        'user_id': user_data.get('iban', 'unknown'),
+        'avg_amount': user_data.get('salary', 30000) / 12 * 0.1,  # ~10% stipendio mensile
+        'std_amount': 200.0,
+        'avg_distance': 15.0,  # km
+        'std_distance': 10.0,
+        'avg_hour': 14.0,  # Pomeriggio tipico
+        'transaction_count': 0,
         'amount_threshold': user_data.get('credit_limit', 10000) * 1.5,
         'distance_threshold': 500,  # km
         'hour_pattern': None,
@@ -484,7 +487,7 @@ def build_user_normal_cluster(biotag_id: str, user_data: Dict) -> Optional[Dict]
     }
 
 
-def get_reconstruction_error(model: keras.Model, features: List[List[float]]) -> Optional[float]:
+def get_reconstruction_error(model: Any, features: List[List[float]]) -> Optional[float]:
     """
     Calcola errore di ricostruzione MSE.
     

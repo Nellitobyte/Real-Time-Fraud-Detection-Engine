@@ -1,4 +1,4 @@
-﻿transaction_id,sender,recipient,amount,timestamp,lat,lng,city
+transaction_id,sender,recipient,amount,timestamp,lat,lng,city,sender_iban,recipient_iban
 c686c69d,SimoneDei,SofiaBlu,99.36,2026-05-15T08:00:00Z,45.46,9.19,Milano
 e474fac3,PaoloRicci,LucaRosa,51.35,2026-05-15T08:05:00Z,45.46,9.19,Milano
 c29f79a5,ElenaGreco,AnnaVerde,296.2,2026-05-15T08:10:00Z,45.07,7.69,Torino
@@ -149,3 +149,6 @@ fb0e6a5d,SimoneDei,MariaGallo,213.81,2026-05-15T20:10:00Z,40.85,14.25,Napoli
 a5d2f08d,SofiaRizzo,MarcoViola,413.51,2026-05-15T20:15:00Z,40.85,14.25,Napoli
 f818289b,RobertoNeri,MariaGallo,100.62,2026-05-15T20:20:00Z,45.46,9.19,Milano
 ab99e40f,SofiaRizzo,AnnaVerde,438.69,2026-05-15T20:25:00Z,40.85,14.25,Napoli
+bf901d50,Alain Regnier,Karl-Hermann Girschner,4000.00,2087-12-09T11:45:00Z,45.4642,9.1900,Milano,FR76300060050000008066026,DE89370400440532013456
+d346ced9,Karl-Hermann Girschner,Tracy Birch,3950.00,2087-12-09T11:50:00Z,45.4642,9.1900,Milano,DE89370400440532013456,GB82WEST12345698765432
+cc4a1428,Tracy Birch,Alain Regnier,3900.00,2087-12-09T11:55:00Z,45.4642,9.1900,Milano,GB82WEST12345698765432,FR76300060050000008066026

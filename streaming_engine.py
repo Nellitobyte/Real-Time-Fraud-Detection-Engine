@@ -11,7 +11,11 @@ import math
 from typing import Dict, List, Tuple, Optional, Generator, Any
 from collections import deque
 from datetime import datetime, timedelta
-from sklearn.ensemble import IsolationForest
+
+try:
+    from sklearn.ensemble import IsolationForest
+except ImportError:
+    IsolationForest = None
 
 # Import DL Engine wrapper
 from dl_engine import TransactionAutoencoder
@@ -102,7 +106,7 @@ class SlidingWindowCluster:
         self._initialized = False
         
         # Isolation Forest per anomaly detection in streaming
-        self.isolation_forest: Optional[IsolationForest] = None
+        self.isolation_forest: Optional[Any] = None
         self.retrain_counter: int = 0
         self.min_samples_retrain: int = 50
         self.isolation_forest_params: Dict = {
@@ -254,6 +258,9 @@ class SlidingWindowCluster:
         
         features = self._extract_and_normalize_features()
         if features is None or len(features) == 0:
+            return
+        
+        if IsolationForest is None:
             return
         
         if self.isolation_forest is None:
