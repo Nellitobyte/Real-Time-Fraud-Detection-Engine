@@ -901,3 +901,112 @@ def test_run_streaming_data_dir_and_auto_inference(
     assert ds_db.exists()
     assert not hijacked_db.exists()
     assert FraudStateStore(ds_db).count_decisions() == 2
+
+
+def test_dashboard_map_layers_builder() -> None:
+    import pandas as pd
+
+    from dashboard import build_map_layers_data
+
+    geo_df = pd.DataFrame(
+        [
+            # Due transazioni APPROVE sovrapposte a Milano, una con spostamento legittimo >50 km da Roma
+            {
+                "transaction_id": "TX-OK-1",
+                "user_id": "Marco Rossi",
+                "city": "Milano",
+                "latitude": 45.4642,
+                "longitude": 9.1900,
+                "prev_latitude": 41.9028,
+                "prev_longitude": 12.4964,
+                "action": "APPROVE",
+                "risk_score": 0.08,
+                "amount": 45.0,
+                "speed_kmh": 95.0,
+                "impossible_travel": False,
+            },
+            {
+                "transaction_id": "TX-OK-2",
+                "user_id": "Marco Rossi",
+                "city": "Milano",
+                "latitude": 45.4642,
+                "longitude": 9.1900,
+                "prev_latitude": 45.4642,
+                "prev_longitude": 9.1900,
+                "action": "APPROVE",
+                "risk_score": 0.12,
+                "amount": 25.0,
+                "speed_kmh": 0.0,
+                "impossible_travel": False,
+            },
+            # Transazione BLOCK intercontinentale Milano -> New York (Impossible Travel)
+            {
+                "transaction_id": "TX-BLK-NY",
+                "user_id": "Marco Rossi",
+                "city": "New York",
+                "latitude": 40.7128,
+                "longitude": -74.0060,
+                "prev_latitude": 45.4642,
+                "prev_longitude": 9.1900,
+                "action": "BLOCK",
+                "risk_score": 0.95,
+                "amount": 1200.0,
+                "speed_kmh": 9800.0,
+                "impossible_travel": True,
+            },
+            # Transazione MFA a Berlino
+            {
+                "transaction_id": "TX-MFA-BER",
+                "user_id": "Elena Bianchi",
+                "city": "Berlin",
+                "latitude": 52.5200,
+                "longitude": 13.4050,
+                "prev_latitude": 45.4642,
+                "prev_longitude": 9.1900,
+                "action": "MFA_REQUIRED",
+                "risk_score": 0.52,
+                "amount": 150.0,
+                "speed_kmh": 140.0,
+                "impossible_travel": False,
+            },
+        ]
+    )
+
+    # 1. Modalità Aggregata + Archi Solo Anomalie (default)
+    pts_agg, arcs_anom, view_agg = build_map_layers_data(
+        geo_df,
+        view_mode="Aggregata per Località",
+        arc_mode="Solo Anomalie (Impossible Travel / Alert)",
+    )
+    # 3 località distinte (Milano aggregata da 2 tx, Berlino, New York)
+    assert len(pts_agg) == 3
+    # Ordinamento per severità: APPROVE -> MFA_REQUIRED -> BLOCK (BLOCK sempre in cima/ultimo)
+    assert pts_agg["action"].tolist() == ["APPROVE", "MFA_REQUIRED", "BLOCK"]
+    # Solo archi anomali: TX-OK-1 (APPROVE Roma->Milano) escluso, presenti TX-BLK-NY e TX-MFA-BER
+    assert len(arcs_anom) == 2
+    assert set(arcs_anom["action"]) == {"BLOCK", "MFA_REQUIRED"}
+    # Tooltip unificati completi sia su punti che su archi
+    for col in ("tooltip_header", "tooltip_meta", "tooltip_footer"):
+        assert col in pts_agg.columns and pts_agg[col].notna().all()
+        assert col in arcs_anom.columns and arcs_anom[col].notna().all()
+    # Auto-framing intercontinentale (Milano <-> New York ~83° lng -> zoom <= 2.0)
+    assert view_agg["zoom"] <= 2.0
+    assert -40.0 <= view_agg["longitude"] <= -20.0
+
+    # 2. Modalità Singoli Eventi (Jitter) + Tutti gli spostamenti
+    pts_evt, arcs_all, _ = build_map_layers_data(
+        geo_df,
+        view_mode="Singoli Eventi (Jitter)",
+        arc_mode="Tutti gli spostamenti (>50 km)",
+    )
+    assert len(pts_evt) == 4
+    assert pts_evt["action"].iloc[-1] == "BLOCK"
+    # I due punti sovrapposti a Milano ora hanno coordinate leggermente separate dal jitter
+    milano_pts = pts_evt[pts_evt["tooltip_footer"].str.contains("Milano")]
+    assert len(milano_pts) == 2
+    coords = set(zip(milano_pts["plot_lat"].round(6), milano_pts["plot_lng"].round(6)))
+    assert len(coords) == 2
+    # In modalità "Tutti gli spostamenti", l'arco APPROVE è incluso ma colorato verde (non rosso)
+    assert len(arcs_all) == 3
+    approve_arc = arcs_all[arcs_all["action"] == "APPROVE"].iloc[0]
+    assert approve_arc["dst_color"][1] > approve_arc["dst_color"][0]  # Verde > Rosso

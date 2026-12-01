@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import csv
 import json
+import math
 import sys
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -518,6 +519,231 @@ def render_aml_graph(df: pd.DataFrame) -> go.Figure:
     return fig
 
 
+_ACTION_SEVERITY: dict[str, int] = {"APPROVE": 0, "MFA_REQUIRED": 1, "BLOCK": 2}
+_ACTION_RGB: dict[str, list[int]] = {
+    "BLOCK": [239, 68, 68, 235],
+    "MFA_REQUIRED": [245, 158, 11, 225],
+    "APPROVE": [34, 197, 94, 175],
+}
+
+
+def _compute_dynamic_view_state(
+    lats: list[float],
+    lngs: list[float],
+) -> dict[str, float]:
+    """Calcola centro e zoom dinamici per inquadrare tutte le coordinate visibili (anche intercontinentali)."""
+    if not lats or not lngs:
+        return {"latitude": 45.0, "longitude": 10.0, "zoom": 3.0}
+
+    min_lat, max_lat = min(lats), max(lats)
+    min_lng, max_lng = min(lngs), max(lngs)
+    center_lat = (min_lat + max_lat) / 2.0
+    center_lng = (min_lng + max_lng) / 2.0
+    span = max((max_lat - min_lat) * 1.45, max_lng - min_lng)
+
+    if span > 110.0:
+        zoom = 1.3
+    elif span > 65.0:
+        zoom = 1.9
+    elif span > 35.0:
+        zoom = 2.6
+    elif span > 16.0:
+        zoom = 3.6
+    elif span > 6.0:
+        zoom = 4.8
+    elif span > 1.5:
+        zoom = 6.2
+    else:
+        zoom = 7.8
+
+    return {
+        "latitude": round(center_lat, 4),
+        "longitude": round(center_lng, 4),
+        "zoom": zoom,
+    }
+
+
+def build_map_layers_data(
+    geo_df: pd.DataFrame,
+    *,
+    view_mode: str = "Aggregata per Località",
+    arc_mode: str = "Solo Anomalie (Impossible Travel / Alert)",
+) -> tuple[pd.DataFrame, pd.DataFrame, dict[str, float]]:
+    """Prepara i DataFrame per ScatterplotLayer, ArcLayer e ViewState con tooltip unificati."""
+    work = geo_df.copy()
+    work["action"] = work["action"].fillna("APPROVE").astype(str)
+    work["risk_score"] = pd.to_numeric(work["risk_score"], errors="coerce").fillna(0.0)
+    work["amount"] = pd.to_numeric(work.get("amount", 0.0), errors="coerce").fillna(0.0)
+    work["speed_kmh"] = pd.to_numeric(work.get("speed_kmh", 0.0), errors="coerce").fillna(0.0)
+    work["impossible_travel"] = work.get("impossible_travel", False).astype(bool)
+    work["city"] = work.get("city", "N/A").fillna("N/A").astype(str)
+    work["user_id"] = work.get("user_id", "N/A").fillna("N/A").astype(str)
+    work["transaction_id"] = work.get("transaction_id", "N/A").fillna("N/A").astype(str)
+    work["_sev"] = work["action"].map(_ACTION_SEVERITY).fillna(0).astype(int)
+
+    # 1. Costruzione ScatterplotLayer (aggregato per località o singoli eventi con jitter)
+    if view_mode == "Aggregata per Località":
+        work["_lat_bin"] = work["latitude"].astype(float).round(3)
+        work["_lng_bin"] = work["longitude"].astype(float).round(3)
+        point_rows: list[dict[str, object]] = []
+        for (lat_bin, lng_bin), grp in work.groupby(["_lat_bin", "_lng_bin"], sort=False):
+            n_total = len(grp)
+            n_block = int((grp["action"] == "BLOCK").sum())
+            n_mfa = int((grp["action"] == "MFA_REQUIRED").sum())
+            n_approve = int((grp["action"] == "APPROVE").sum())
+            max_risk = float(grp["risk_score"].max())
+            total_amt = float(grp["amount"].sum())
+
+            if n_block > 0:
+                worst_action = "BLOCK"
+            elif n_mfa > 0:
+                worst_action = "MFA_REQUIRED"
+            else:
+                worst_action = "APPROVE"
+
+            city_mode = grp["city"].mode()
+            city_label = str(city_mode.iloc[0]) if not city_mode.empty else "Località"
+            tx_word = "transazione" if n_total == 1 else "transazioni"
+            point_rows.append(
+                {
+                    "plot_lat": float(lat_bin),
+                    "plot_lng": float(lng_bin),
+                    "action": worst_action,
+                    "risk_score": round(max_risk, 3),
+                    "color": _ACTION_RGB[worst_action],
+                    "radius": 6000.0 + math.log1p(n_total) * 7000.0 + max_risk * 14000.0,
+                    "_sev": _ACTION_SEVERITY[worst_action],
+                    "tooltip_header": f"📍 {city_label} — {n_total} {tx_word}",
+                    "tooltip_meta": f"Stato: {worst_action} | Max Risk: {max_risk:.2f} | Totale: € {total_amt:,.2f}",
+                    "tooltip_footer": f"BLOCK: {n_block} · MFA: {n_mfa} · APPROVE: {n_approve}",
+                }
+            )
+        points_df = pd.DataFrame(point_rows).sort_values(
+            by=["_sev", "risk_score"], ascending=[True, True]
+        )
+    else:
+        ordered = work.sort_values(by=["_sev", "risk_score"], ascending=[True, True]).copy()
+        coord_counts: dict[tuple[float, float], int] = {}
+        plot_lats: list[float] = []
+        plot_lngs: list[float] = []
+        headers: list[str] = []
+        metas: list[str] = []
+        footers: list[str] = []
+        colors: list[list[int]] = []
+        radii: list[float] = []
+
+        golden_angle = 2.399963229728653  # ~137.5° in radianti
+        for _, r in ordered.iterrows():
+            lat = float(r["latitude"])
+            lng = float(r["longitude"])
+            key = (round(lat, 4), round(lng, 4))
+            idx = coord_counts.get(key, 0)
+            coord_counts[key] = idx + 1
+            if idx > 0:
+                offset = min(0.008 * math.sqrt(idx), 0.12)
+                angle = idx * golden_angle
+                lat += offset * math.sin(angle)
+                lng += offset * math.cos(angle)
+            plot_lats.append(lat)
+            plot_lngs.append(lng)
+
+            act = str(r["action"])
+            risk = float(r["risk_score"])
+            amt = float(r["amount"])
+            icon = "🔴" if act == "BLOCK" else ("🟠" if act == "MFA_REQUIRED" else "🟢")
+            headers.append(f"{icon} {r['transaction_id']} | {r['user_id']}")
+            metas.append(f"Azione: {act} (Score: {risk:.2f}) | Importo: € {amt:,.2f}")
+            footers.append(f"Città: {r['city']}")
+            colors.append(_ACTION_RGB.get(act, _ACTION_RGB["APPROVE"]))
+            radii.append(7000.0 + risk * 18000.0)
+
+        points_df = pd.DataFrame(
+            {
+                "plot_lat": plot_lats,
+                "plot_lng": plot_lngs,
+                "action": ordered["action"].tolist(),
+                "risk_score": ordered["risk_score"].round(3).tolist(),
+                "color": colors,
+                "radius": radii,
+                "_sev": ordered["_sev"].tolist(),
+                "tooltip_header": headers,
+                "tooltip_meta": metas,
+                "tooltip_footer": footers,
+            }
+        )
+
+    # 2. Costruzione ArcLayer semantico
+    arc_rows: list[dict[str, object]] = []
+    if arc_mode != "Nessun arco":
+        only_anomalies = arc_mode.startswith("Solo Anomalie")
+        for _, r in work.iterrows():
+            plat, plng = r.get("prev_latitude"), r.get("prev_longitude")
+            if pd.isna(plat) or pd.isna(plng):
+                continue
+            plat_f, plng_f = float(plat), float(plng)
+            if abs(plat_f) <= 1e-5 and abs(plng_f) <= 1e-5:
+                continue
+
+            lat_f, lng_f = float(r["latitude"]), float(r["longitude"])
+            dist = haversine_distance(plat_f, plng_f, lat_f, lng_f)
+            is_it = bool(r["impossible_travel"])
+            act = str(r["action"])
+            is_anomalous_hop = is_it or (act in ("BLOCK", "MFA_REQUIRED") and dist > 50.0)
+
+            if only_anomalies and not is_anomalous_hop:
+                continue
+            if not only_anomalies and not (dist > 50.0 or is_it):
+                continue
+
+            if is_it or act == "BLOCK":
+                src_col = [56, 189, 248, 235]
+                dst_col = [239, 68, 68, 245]
+                width = 5
+                badge = "🚨 Impossible Travel" if is_it else "🚨 Spostamento BLOCK"
+            elif act == "MFA_REQUIRED":
+                src_col = [56, 189, 248, 210]
+                dst_col = [245, 158, 11, 230]
+                width = 3
+                badge = "⚠️ Spostamento MFA"
+            else:
+                src_col = [56, 189, 248, 90]
+                dst_col = [34, 197, 94, 110]
+                width = 2
+                badge = "✈️ Spostamento Legittimo"
+
+            risk = float(r["risk_score"])
+            speed = float(r["speed_kmh"])
+            arc_rows.append(
+                {
+                    "src_lng": plng_f,
+                    "src_lat": plat_f,
+                    "dst_lng": lng_f,
+                    "dst_lat": lat_f,
+                    "src_color": src_col,
+                    "dst_color": dst_col,
+                    "arc_width": width,
+                    "action": act,
+                    "tooltip_header": f"{badge} | {r['user_id']}",
+                    "tooltip_meta": f"ID: {r['transaction_id']} | Azione: {act} (Score: {risk:.2f})",
+                    "tooltip_footer": f"Destinazione: {r['city']} | Distanza: {dist:,.0f} km ({speed:,.0f} km/h)",
+                }
+            )
+
+    arcs_df = pd.DataFrame(arc_rows)
+
+    # 3. Auto-framing su punti + sorgenti/destinazioni degli archi visibili
+    all_lats = points_df["plot_lat"].astype(float).tolist()
+    all_lngs = points_df["plot_lng"].astype(float).tolist()
+    if not arcs_df.empty:
+        all_lats.extend(arcs_df["src_lat"].astype(float).tolist())
+        all_lats.extend(arcs_df["dst_lat"].astype(float).tolist())
+        all_lngs.extend(arcs_df["src_lng"].astype(float).tolist())
+        all_lngs.extend(arcs_df["dst_lng"].astype(float).tolist())
+
+    view_state = _compute_dynamic_view_state(all_lats, all_lngs)
+    return points_df, arcs_df, view_state
+
+
 def main() -> None:
     discovered = discover_datasets(ROOT_DIR / "data")
     if not discovered:
@@ -548,7 +774,11 @@ def main() -> None:
 
         st.divider()
         st.header("Controlli Live")
-        auto_refresh = st.toggle("Auto-Refresh Live (2s)", value=True)
+        auto_refresh = st.toggle(
+            "Auto-Refresh Live (2s)",
+            value=False,
+            help="Attiva durante l'esecuzione dello streaming; lascialo spento per esplorare la mappa senza reset.",
+        )
         action_filter = st.multiselect(
             "Filtra per Azione",
             options=["BLOCK", "MFA_REQUIRED", "APPROVE"],
@@ -635,83 +865,92 @@ def main() -> None:
         with tab_geo:
             geo_df = df_view[(df_view["latitude"] != 0) & (df_view["longitude"] != 0)].copy()
             if not geo_df.empty:
+                m_col1, m_col2, m_col3 = st.columns([1.2, 1.4, 2.0])
+                with m_col1:
+                    map_view_mode = st.radio(
+                        "Modalità Punti",
+                        options=["Aggregata per Località", "Singoli Eventi (Jitter)"],
+                        horizontal=True,
+                        key="map_view_mode",
+                    )
+                with m_col2:
+                    map_arc_mode = st.selectbox(
+                        "Archi di Spostamento",
+                        options=[
+                            "Solo Anomalie (Impossible Travel / Alert)",
+                            "Tutti gli spostamenti (>50 km)",
+                            "Nessun arco",
+                        ],
+                        index=0,
+                        key="map_arc_mode",
+                    )
+                with m_col3:
+                    st.markdown(
+                        "<div style='padding-top:1.75rem;font-size:0.86rem;color:#cbd5e1;'>"
+                        "🔴 <b>BLOCK</b> &nbsp;·&nbsp; 🟠 <b>MFA</b> &nbsp;·&nbsp; 🟢 <b>APPROVE</b> "
+                        "&nbsp;·&nbsp; 🔵→🔴 <b>Impossible Travel / Alert</b>"
+                        "</div>",
+                        unsafe_allow_html=True,
+                    )
 
-                def action_rgb(act: str) -> list[int]:
-                    if act == "BLOCK":
-                        return [239, 68, 68, 220]
-                    if act == "MFA_REQUIRED":
-                        return [245, 158, 11, 220]
-                    return [34, 197, 94, 175]
+                points_df, arcs_df, view_state = build_map_layers_data(
+                    geo_df,
+                    view_mode=map_view_mode,
+                    arc_mode=map_arc_mode,
+                )
 
-                geo_df["color"] = geo_df["action"].apply(action_rgb)
-                geo_df["radius"] = 8000 + geo_df["risk_score"] * 28000
-
-                arc_rows = []
-                for _, r in geo_df.iterrows():
-                    plat, plng = r.get("prev_latitude"), r.get("prev_longitude")
-                    if pd.notna(plat) and pd.notna(plng) and (
-                        abs(float(plat)) > 1e-5 or abs(float(plng)) > 1e-5
-                    ):
-                        dist = haversine_distance(
-                            float(plat),
-                            float(plng),
-                            float(r["latitude"]),
-                            float(r["longitude"]),
-                        )
-                        if dist > 50.0 or r["impossible_travel"]:
-                            arc_rows.append(
-                                {
-                                    "src_lng": float(plng),
-                                    "src_lat": float(plat),
-                                    "dst_lng": float(r["longitude"]),
-                                    "dst_lat": float(r["latitude"]),
-                                    "transaction_id": r["transaction_id"],
-                                    "user_id": r["user_id"],
-                                    "speed_kmh": r["speed_kmh"],
-                                }
-                            )
-
-                layers = [
+                layers: list[pdk.Layer] = [
                     pdk.Layer(
                         "ScatterplotLayer",
-                        data=geo_df,
-                        get_position="[longitude, latitude]",
+                        data=points_df,
+                        get_position="[plot_lng, plot_lat]",
                         get_fill_color="color",
+                        get_line_color=[15, 23, 42, 220],
                         get_radius="radius",
+                        radius_min_pixels=6,
+                        radius_max_pixels=26,
+                        stroked=True,
+                        line_width_min_pixels=1.5,
                         pickable=True,
                         auto_highlight=True,
                     )
                 ]
-                if arc_rows:
+                if not arcs_df.empty:
                     layers.append(
                         pdk.Layer(
                             "ArcLayer",
-                            data=pd.DataFrame(arc_rows),
+                            data=arcs_df,
                             get_source_position="[src_lng, src_lat]",
                             get_target_position="[dst_lng, dst_lat]",
-                            get_source_color=[56, 189, 248, 220],
-                            get_target_color=[239, 68, 68, 240],
-                            get_width=4,
+                            get_source_color="src_color",
+                            get_target_color="dst_color",
+                            get_width="arc_width",
                             pickable=True,
+                            auto_highlight=True,
                         )
                     )
 
-                center_lat = float(geo_df["latitude"].median())
-                center_lng = float(geo_df["longitude"].median())
                 deck = pdk.Deck(
                     map_style="https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json",
                     initial_view_state=pdk.ViewState(
-                        latitude=center_lat,
-                        longitude=center_lng,
-                        zoom=3.2,
-                        pitch=35,
+                        latitude=view_state["latitude"],
+                        longitude=view_state["longitude"],
+                        zoom=view_state["zoom"],
+                        pitch=30,
                     ),
                     layers=layers,
                     tooltip={
-                        "text": "{transaction_id} | {user_id}\nAzione: {action} (Score: {risk_score})\nCittà: {city}"
+                        "text": "{tooltip_header}\n{tooltip_meta}\n{tooltip_footer}",
+                        "style": {
+                            "backgroundColor": "#0f172a",
+                            "color": "#f8fafc",
+                            "border": "1px solid #334155",
+                            "borderRadius": "8px",
+                            "fontSize": "12px",
+                        },
                     },
                 )
-                st.pydeck_chart(deck, width="stretch", height=440)
+                st.pydeck_chart(deck, width="stretch", height=460)
             else:
                 st.info("Nessuna coordinata valida da mostrare sulla mappa.")
 
