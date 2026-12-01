@@ -1,7 +1,4 @@
-version: '3.8'
-
 services:
-  # === SERVIZIO 1: Motore Streaming Antifrode ===
   fraud_engine:
     build:
       context: .
@@ -9,14 +6,14 @@ services:
     container_name: fraud_engine
     volumes:
       - ./data:/app/data
-    command: python run_streaming.py
+    command: python run_streaming.py --loop-wait --delay 0.05
     restart: unless-stopped
     environment:
-      - PYTHONPATH=/app
+      - FRAUD_DATA_DIR=/app/data
+      - FRAUD_DB_PATH=/app/data/fraud_state.db
     networks:
       - fraud_network
 
-  # === SERVIZIO 2: Dashboard Streamlit ===
   fraud_dashboard:
     build:
       context: .
@@ -26,16 +23,45 @@ services:
       - "8501:8501"
     volumes:
       - ./data:/app/data
-    command: streamlit run dashboard.py --server.port=8501 --server.address=0.0.0.0
+    command: streamlit run dashboard.py --server.port=8501 --server.address=0.0.0.0 --server.headless=true
     restart: unless-stopped
     environment:
-      - PYTHONPATH=/app
+      - FRAUD_DATA_DIR=/app/data
+      - FRAUD_DB_PATH=/app/data/fraud_state.db
     depends_on:
       - fraud_engine
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8501/_stcore/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
     networks:
       - fraud_network
 
-# === Rete Docker per comunicazione tra servizi ===
+  fraud_api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: fraud_api
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/app/data
+    command: python run_api.py --host 0.0.0.0 --port 8000
+    restart: unless-stopped
+    environment:
+      - FRAUD_DATA_DIR=/app/data
+      - FRAUD_DB_PATH=/app/data/fraud_state.db
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    networks:
+      - fraud_network
+
 networks:
   fraud_network:
     driver: bridge

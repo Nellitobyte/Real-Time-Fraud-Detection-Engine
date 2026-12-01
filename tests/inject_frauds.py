@@ -1,265 +1,178 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""
-Inject Frauds - Money Laundering Ring con IBAN REALI
-Ciclo: Alain -> Karl-Hermann -> Tracy -> Alain
-"""
+"""Simulatore di attacchi live: inietta frodi nel CSV (per streaming) o direttamente in SQLite WAL."""
 
-import sys
+from __future__ import annotations
+
+import argparse
 import csv
-import json
-import os
+import sys
+import uuid
 from datetime import datetime, timedelta
+from pathlib import Path
 
-if hasattr(sys.stdout, 'reconfigure'):
-    sys.stdout.reconfigure(encoding='utf-8')
-if hasattr(sys.stderr, 'reconfigure'):
-    sys.stderr.reconfigure(encoding='utf-8')
+ROOT_DIR = Path(__file__).resolve().parent.parent
+SRC_DIR = ROOT_DIR / "src"
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
 
-def load_users():
-    """Carica users.json ed estrae gli utenti target."""
-    script_dir = os.path.dirname(os.path.abspath(__file__))
-    root_dir = os.path.dirname(script_dir)
-    users_path = os.path.join(root_dir, 'data', 'users.json')
-    if not os.path.exists(users_path):
-        for candidate in [os.path.join(root_dir, 'users.json'), 'data/users.json', 'users.json']:
-            if os.path.exists(candidate):
-                users_path = candidate
-                break
-    
-    with open(users_path, 'r', encoding='utf-8') as f:
-        users_data = json.load(f)
-    
-    alain = None
-    karl = None
-    tracy = None
-    
-    for user in users_data:
-        fname = user.get('first_name', '').lower()
-        lname = user.get('last_name', '').lower()
-        
-        if fname == 'alain' and lname == 'regnier':
-            alain = user
-        elif fname == 'karl-hermann' and lname == 'girschner':
-            karl = user
-        elif fname == 'tracy' and lname == 'birch':
-            tracy = user
-    
-    return alain, karl, tracy
+from fraud_engine.config import FraudConfig  # noqa: E402
+from fraud_engine.pipeline import FraudDetectionPipeline  # noqa: E402
+from fraud_engine.storage import FraudStateStore  # noqa: E402
 
-def generate_mlring_transactions(users_alain, users_karl, users_tracy, start_date: datetime, transaction_ids: list = None, transaction_id_prefix: str = 'b2b'):
-    """
-    Genera ciclo money laundering con IBAN REALI.
-    
-    Ciclo:
-    - Transazione 1: Alain -> Karl-Hermann (4000€)
-    - Transazione 2: Karl-Hermann -> Tracy (3950€)
-    - Transazione 3: Tracy -> Alain (3900€)
-    
-    Tutti gli utenti usano coordinate IDENTICHE (Milan) per evitare Impossible travel!
-    """
-    transactions = []
-    
-    if not all([users_alain, users_karl, users_tracy]):
-        raise ValueError("Uno o più utenti non trovati in users.json")
-    
-    if transaction_ids is None or len(transaction_ids) < 3:
-        transaction_ids = ['bf901d50', 'd346ced9', 'cc4a1428']
-    
-    # Coordinate fisse identiche per tutti (Milano)
-    BASE_LAT = 45.4642
-    BASE_LNG = 9.1900
-    tx_counter = 0
-    
-    # Transazione 1: Alain -> Karl-Hermann (4000€)
-    tx_counter += 1
-    transactions.append({
-        'transaction_id': transaction_ids[0],
-        'sender_id': f"Regnier-{users_alain['first_name'][0].upper()}{users_alain['first_name'][1:].lower()}-{users_alain['job'][:3].upper()}-{users_alain['birth_year']}",
-        'recipient_id': f"Girschner-{users_karl['first_name'][0].upper()}{users_karl['first_name'][1:].lower()}-{users_karl['job'][:3].upper()}-{users_karl['birth_year']}",
-        'transaction_type': 'transfer',
-        'amount': 4000.00,
-        'location': 'Milan',
-        'payment_method': 'debit_card',
-        'sender_iban': users_alain['iban'],
-        'recipient_iban': users_karl['iban'],
-        'balance_after': 6000.00,
-        'description': f'FRODE: Money laundering ring - Alain Regnier -> Karl-Hermann Girschner',
-        'timestamp': (start_date + timedelta(hours=1)).strftime('%Y-%m-%dT%H:%M:%SZ'),
-        'vulnerability_score': 0.20,
-        'notes': 'FRODE: Money laundering ring - A->B',
-        'category': 'transfer',
-        'is_new_city': False,
-        'latitude': BASE_LAT,
-        'longitude': BASE_LNG,
-        'city': 'Milan'
-    })
-    
-    # Transazione 2: Karl-Hermann -> Tracy (3950€)
-    tx_counter += 1
-    transactions.append({
-        'transaction_id': transaction_ids[1],
-        'sender_id': f"Girschner-{users_karl['first_name'][0].upper()}{users_karl['first_name'][1:].lower()}-{users_karl['job'][:3].upper()}-{users_karl['birth_year']}",
-        'recipient_id': f"Birch-{users_tracy['first_name'][0].upper()}{users_tracy['first_name'][1:].lower()}-{users_tracy['job'][:3].upper()}-{users_tracy['birth_year']}",
-        'transaction_type': 'transfer',
-        'amount': 3950.00,
-        'location': 'Milan',
-        'payment_method': 'debit_card',
-        'sender_iban': users_karl['iban'],
-        'recipient_iban': users_tracy['iban'],
-        'balance_after': 10885.85,
-        'description': f'FRODE: Money laundering ring - Karl-Hermann Girschner -> Tracy Birch',
-        'timestamp': (start_date + timedelta(hours=1, minutes=5)).strftime('%Y-%m-%dT%H:%M:%SZ'),
-        'vulnerability_score': 0.25,
-        'notes': 'FRODE: Money laundering ring - B->C',
-        'category': 'transfer',
-        'is_new_city': False,
-        'latitude': BASE_LAT,
-        'longitude': BASE_LNG,
-        'city': 'Milan'
-    })
-    
-    # Transazione 3: Tracy -> Alain (3900€) - CICLO CHIUSO!
-    tx_counter += 1
-    transactions.append({
-        'transaction_id': transaction_ids[2],
-        'sender_id': f"Birch-{users_tracy['first_name'][0].upper()}{users_tracy['first_name'][1:].lower()}-{users_tracy['job'][:3].upper()}-{users_tracy['birth_year']}",
-        'recipient_id': f"Regnier-{users_alain['first_name'][0].upper()}{users_alain['first_name'][1:].lower()}-{users_alain['job'][:3].upper()}-{users_alain['birth_year']}",
-        'transaction_type': 'transfer',
-        'amount': 3900.00,
-        'location': 'Milan',
-        'payment_method': 'debit_card',
-        'sender_iban': users_tracy['iban'],
-        'recipient_iban': users_alain['iban'],
-        'balance_after': 7985.85,
-        'description': f'FRODE: Money laundering ring - Tracy Birch -> Alain Regnier (CYCLE CLOSED)',
-        'timestamp': (start_date + timedelta(hours=1, minutes=10)).strftime('%Y-%m-%dT%H:%M:%SZ'),
-        'vulnerability_score': 0.22,
-        'notes': 'FRODE: Money laundering ring - C->A (CYCLE CLOSED)',
-        'category': 'transfer',
-        'is_new_city': False,
-        'latitude': BASE_LAT,
-        'longitude': BASE_LNG,
-        'city': 'Milan'
-    })
-    
-    return transactions
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8")
 
-def append_transactions_to_csv(transactions: list, csv_file: str = None):
-    """Append transazioni al CSV."""
-    if csv_file is None:
-        script_dir = os.path.dirname(os.path.abspath(__file__))
-        root_dir = os.path.dirname(script_dir)
-        candidates = [
-            os.path.join(root_dir, 'data', 'transactions.csv'),
-            os.path.join(root_dir, 'transactions.csv'),
-            'data/transactions.csv',
-            'transactions.csv'
+
+def build_attack_transactions(scenario: str = "aml_ring", base_time: datetime | None = None) -> list[dict]:
+    ts = base_time or datetime(2026, 5, 15, 22, 30, 0)
+    tag = uuid.uuid4().hex[:6]
+
+    if scenario == "impossible_travel":
+        return [
+            {
+                "transaction_id": f"inj-it-a-{tag}",
+                "sender": "Marco Rossi",
+                "recipient": "Esselunga Milano",
+                "sender_iban": "IT87X9744454583635094041887",
+                "recipient_iban": "IT00MERCH0000000000000001",
+                "amount": 55.00,
+                "timestamp": ts.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                "lat": 45.4642,
+                "lng": 9.1900,
+                "city": "Milano",
+                "transaction_type": "in-person",
+                "is_fraud": "False",
+                "fraud_scenario": "LEGITIMATE",
+            },
+            {
+                "transaction_id": f"inj-it-b-{tag}",
+                "sender": "Marco Rossi",
+                "recipient": "Fifth Ave Luxury",
+                "sender_iban": "IT87X9744454583635094041887",
+                "recipient_iban": "US99LUXURY0001",
+                "amount": 2400.00,
+                "timestamp": (ts + timedelta(minutes=12)).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                "lat": 40.7128,
+                "lng": -74.0060,
+                "city": "New York",
+                "transaction_type": "in-person",
+                "is_fraud": "True",
+                "fraud_scenario": "IMPOSSIBLE_TRAVEL",
+            },
         ]
-        for cand in candidates:
-            if os.path.exists(cand):
-                csv_file = cand
-                break
-        if csv_file is None:
-            csv_file = os.path.join(root_dir, 'data', 'transactions.csv')
 
-    # Leggi header esistente se presente
-    existing_fieldnames = None
-    existing_tx_ids = set()
-    if os.path.exists(csv_file):
-        with open(csv_file, 'r', encoding='utf-8-sig', errors='replace') as f:
-            reader = csv.reader(f)
-            header = next(reader, None)
-            if header:
-                existing_fieldnames = [col.strip() for col in header]
-            for row in reader:
-                if row:
-                    existing_tx_ids.add(row[0])
-
-    # Se le transazioni esistono già, non duplicarle
-    tx_to_append = [tx for tx in transactions if tx.get('transaction_id') not in existing_tx_ids]
-    if not tx_to_append:
-        print(f"[OK] Le transazioni sono già presenti in {csv_file}")
-        return 0
-
-    if existing_fieldnames:
-        fieldnames = existing_fieldnames
-        rows_to_write = []
-        for tx in tx_to_append:
-            row = {}
-            for col in fieldnames:
-                if col in tx:
-                    row[col] = tx[col]
-                elif col == 'sender':
-                    row[col] = tx.get('sender_id', tx.get('sender_iban', ''))
-                elif col == 'recipient':
-                    row[col] = tx.get('recipient_id', tx.get('recipient_iban', ''))
-                elif col == 'lat':
-                    row[col] = tx.get('latitude', '')
-                elif col == 'lng':
-                    row[col] = tx.get('longitude', '')
-                else:
-                    row[col] = ''
-            rows_to_write.append(row)
-    else:
-        fieldnames = [
-            'transaction_id', 'sender', 'recipient', 'amount', 'timestamp',
-            'lat', 'lng', 'city', 'sender_iban', 'recipient_iban'
+    if scenario == "fan_out":
+        return [
+            {
+                "transaction_id": f"inj-fo-{i}-{tag}",
+                "sender": "Andrea Bruno",
+                "recipient": f"Mule Dest {i}",
+                "sender_iban": "IT77B0503401600000000234567",
+                "recipient_iban": f"IT00MULE{tag}{i:04d}",
+                "amount": 480.00,
+                "timestamp": (ts + timedelta(minutes=i * 2)).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                "lat": 41.9028,
+                "lng": 12.4964,
+                "city": "Roma",
+                "transaction_type": "transfer",
+                "is_fraud": "True" if i >= 7 else "False",
+                "fraud_scenario": "FAN_OUT" if i >= 7 else "FAN_OUT_PREP",
+            }
+            for i in range(9)
         ]
-        rows_to_write = tx_to_append
 
-    with open(csv_file, 'a', newline='', encoding='utf-8') as f:
+    # Default: aml_ring
+    return [
+        {
+            "transaction_id": f"inj-aml1-{tag}",
+            "sender": "Alain Regnier",
+            "recipient": "Karl-Hermann Girschner",
+            "sender_iban": "FR76300060050000008066026",
+            "recipient_iban": "DE89370400440532013456",
+            "amount": 4100.00,
+            "timestamp": ts.strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "lat": 47.3769,
+            "lng": 8.5417,
+            "city": "Zurich",
+            "transaction_type": "transfer",
+            "is_fraud": "True",
+            "fraud_scenario": "AML_RING",
+        },
+        {
+            "transaction_id": f"inj-aml2-{tag}",
+            "sender": "Karl-Hermann Girschner",
+            "recipient": "Tracy Birch",
+            "sender_iban": "DE89370400440532013456",
+            "recipient_iban": "GB82WEST12345698765432",
+            "amount": 4050.00,
+            "timestamp": (ts + timedelta(minutes=4)).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "lat": 47.3769,
+            "lng": 8.5417,
+            "city": "Zurich",
+            "transaction_type": "transfer",
+            "is_fraud": "True",
+            "fraud_scenario": "AML_RING",
+        },
+        {
+            "transaction_id": f"inj-aml3-{tag}",
+            "sender": "Tracy Birch",
+            "recipient": "Alain Regnier",
+            "sender_iban": "GB82WEST12345698765432",
+            "recipient_iban": "FR76300060050000008066026",
+            "amount": 4000.00,
+            "timestamp": (ts + timedelta(minutes=8)).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "lat": 47.3769,
+            "lng": 8.5417,
+            "city": "Zurich",
+            "transaction_type": "transfer",
+            "is_fraud": "True",
+            "fraud_scenario": "AML_RING",
+        },
+    ]
+
+
+def append_to_csv(csv_path: Path, txs: list[dict]) -> int:
+    with open(csv_path, "r", encoding="utf-8-sig") as f:
+        reader = csv.DictReader(f)
+        fieldnames = list(reader.fieldnames or [])
+    with open(csv_path, "a", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=fieldnames)
-        for row in rows_to_write:
-            writer.writerow(row)
-    
-    print(f"[OK] Transazioni MLRing iniettate con successo in {csv_file}")
-    return len(rows_to_write)
+        for tx in txs:
+            writer.writerow({col: tx.get(col, "") for col in fieldnames})
+    return len(txs)
 
-def main():
-    """Main entry point."""
-    print("="*60)
-    print("INJECTION: Money Laundering Ring - IBAN REALI")
-    print("="*60)
-    
-    # 1. Carica users.json
-    print("\n[1/3] Caricamento users.json...")
-    alain, karl, tracy = load_users()
-    
-    if not all([alain, karl, tracy]):
-        print("[ERROR] Uno o più utenti non trovati!")
-        return
-    
-    print(f"  [OK] Alain: {alain['first_name']} {alain['last_name']} - IBAN: {alain['iban']}")
-    print(f"  [OK] Karl-Hermann: {karl['first_name']} {karl['last_name']} - IBAN: {karl['iban']}")
-    print(f"  [OK] Tracy: {tracy['first_name']} {tracy['last_name']} - IBAN: {tracy['iban']}")
-    
-    # 2. Genera transazioni con ciclo reale - PASSA I VALORI!
-    print("\n[2/3] Generazione transazioni MLRing (Ciclo Reale)...")
-    mlring_txs = generate_mlring_transactions(
-        users_alain=alain,
-        users_karl=karl,
-        users_tracy=tracy,
-        start_date=datetime(2087, 12, 9, 10, 45, 0)
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Inietta frodi simulate nel sistema.")
+    parser.add_argument(
+        "--scenario",
+        choices=["aml_ring", "impossible_travel", "fan_out"],
+        default="aml_ring",
+        help="Archetipo di frode da simulare",
     )
-    
-    for i, tx in enumerate(mlring_txs, 1):
-        print(f"  [OK] TX {i}: {tx['sender_id']} -> {tx['recipient_id']} ({tx['amount']}€)")
-    
-    # 3. Appendi al CSV
-    print("\n[3/3] Iniezione nel CSV...")
-    count = append_transactions_to_csv(mlring_txs)
-    print(f"  [OK] {count} transazioni aggiunte a transactions.csv")
-    
-    print("\n" + "="*60)
-    print("INJECTION COMPLETE - Ready for dry_run_test.py")
-    print("="*60)
-    print("\nLe transazioni iniettate usano:")
-    print("  - IBAN REALI di Alain, Karl-Hermann, Tracy")
-    print("  - vulnerability_score = 0.20-0.25 (non zero!)")
-    print("  - Ciclo chiuso: Alain -> Karl -> Tracy -> Alain")
-    print("  - STESSA COORDINATA (Milan) per evitare Impossible travel!")
-    print("="*60)
+    parser.add_argument(
+        "--direct",
+        action="store_true",
+        help="Valuta subito tramite pipeline e salva in SQLite WAL",
+    )
+    args = parser.parse_args()
 
-if __name__ == '__main__':
+    config = FraudConfig()
+    txs = build_attack_transactions(args.scenario)
+
+    if args.direct:
+        pipeline = FraudDetectionPipeline(config=config)
+        pipeline.load_reference_data()
+        decisions = [pipeline.process_event(t) for t in txs]
+        store = FraudStateStore(config.db_path)
+        store.save_decisions_batch(decisions)
+        for d in decisions:
+            print(f"[{d.action}] {d.transaction_id} | Score={d.risk_score:.3f} | {d.xai_summary}")
+    else:
+        count = append_to_csv(config.transactions_file, txs)
+        print(f"[OK] Iniettate {count} transazioni ({args.scenario}) in {config.transactions_file}")
+
+
+if __name__ == "__main__":
     main()

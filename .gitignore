@@ -6,23 +6,35 @@ env/
 # Cache di Python
 __pycache__/
 *.pyc
+*.pyo
+*.pyd
 
 # Database e file generati dinamicamente
-spatialite.db
-live_dashboard_data.json
+*.db
+*.db-wal
+*.db-shm
 fraud_results.json
-stato_progetto.md
-check_keys.py
-migrate_location.py
-run_migration_pipeline.py
-init_spatialite.sql
-initalize_spatial_db.py
-.clinerules
+live_dashboard_data.json
 
-# File di sistema (se usi Mac/Windows)
+# Test, linting e build artifacts
+.pytest_cache/
+.ruff_cache/
+build/
+dist/
+*.egg-info/
+src/*.egg-info/
+
+# File di sistema e IDE
 .DS_Store
+**/.DS_Store
+__MACOSX/
+**/__MACOSX/
 Thumbs.db
-
-# Agent files
 .agents/
-ORIGINAL_REQUEST.md
+
+# Dataset di training esterni e cache trascrizioni audio
+data/*.zip
+data/*-train/
+data/*-+train/
+data/*- train/
+**/.transcripts_cache.json

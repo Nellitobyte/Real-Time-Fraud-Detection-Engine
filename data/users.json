@@ -1,352 +1,427 @@
 [
   {
+    "user_id": "USR-001",
     "first_name": "Alain",
     "last_name": "Regnier",
-    "birth_year": 2047,
+    "birth_year": 1986,
     "salary": 34100,
     "job": "Office Clerk",
     "iban": "FR76300060050000008066026",
+    "biotag": "RGNR-ALAI-001",
+    "vulnerability_score": 0.52,
     "residence": {
       "city": "Audincourt",
-      "lat": "47.4836",
-      "lng": "6.8403"
+      "lat": 47.4836,
+      "lng": 6.8403
     },
-    "description": "Alain Regnier a 40 ans et travaille comme employé de bureau à Audincourt; il gagne autour de 34 100 € par an et mène une vie de bureau rythmée par dossiers, plannings et petites habitudes quotidiennes, bien ancrée dans la ville. Il ne voyage qu'une fois par an, mais ces escapades peuvent l'emmener aussi bien dans un village d'à peine 1 000 habitants que dans une mégapole de plusieurs dizaines de millions d'habitants, parfois à des distances pouvant atteindre 15 000 km. Plutôt stable et peu enclin aux changements radicaux, il reste connecté au monde numérique mais a tendance à faire preuve di confiance vis-à-vis des messages qu'on lui envoie, ce qui l'expose parfois aux pièges des courriels douteux; ses collègues le taquinent et lui donnent des conseils, et cela suffit généralement à le ramener à plus de prudence."
+    "description": "Alain Regnier lavora come Office Clerk a Audincourt con reddito annuo 34100 EUR."
   },
   {
+    "user_id": "USR-002",
     "first_name": "Karl-Hermann",
     "last_name": "Girschner",
-    "birth_year": 2055,
+    "birth_year": 1995,
     "salary": 33200,
     "job": "Junior Developer",
     "iban": "DE89370400440532013456",
+    "biotag": "GRSC-KARL-002",
+    "vulnerability_score": 0.45,
     "residence": {
       "city": "Berlin",
-      "lat": "52.5200",
-      "lng": "13.4050"
+      "lat": 52.52,
+      "lng": 13.405
     },
-    "description": "Karl-Hermann Girschner, né en 2055, est un développeur junior basé à Berlin qui gagne environ 33 200 € par an. Sa vie de bureau est rythmée par des revues de code, des sessions de dépannage et des réunions avec les membres de l'équipe. Il passe du temps dans les cafés de la ville et les parcs pour échapper à la pression et prendre de l'air. Plutôt stable et peu enclin aux changements radicaux, il reste connecté au monde numérique mais a tendance à faire preuve de confiance vis-à-vis des messages qu'on lui envoie, ce qui l'expose parfois aux pièges des courriels douteux; ses collègues le taquinent et lui donnent des conseils, et cela suffit généralement à le ramener à plus de prudence."
+    "description": "Karl-Hermann Girschner lavora come Junior Developer a Berlin con reddito annuo 33200 EUR."
   },
   {
+    "user_id": "USR-003",
     "first_name": "Tracy",
     "last_name": "Birch",
-    "birth_year": 2050,
-    "salary": 12700,
+    "birth_year": 1989,
+    "salary": 22700,
     "job": "Ride-share Driver",
     "iban": "GB82WEST12345698765432",
+    "biotag": "BRCH-TRCY-003",
+    "vulnerability_score": 0.58,
     "residence": {
       "city": "Hampstead",
-      "lat": "51.5541",
-      "lng": "-0.1744"
+      "lat": 51.5541,
+      "lng": -0.1744
     },
-    "description": "Tracy Birch, born in 2050, is a 37-year-old ride-share driver based in Hampstead who earns about £12,700 a year ferrying neighbours, tourists and late-shift workers through the leafy streets and into central London; most of her days are routine short hops, but she takes a single longer trip each year that can land her anywhere from a small town to a megacity, she trusts a few familiar apps to keep the work steady and sensible yet is pragmatically susceptible to the odd online lure—about as likely to click a suspicious link as to ignore it—so she navigates her life with the quiet caution of someone making every fare and every pound count."
+    "description": "Tracy Birch lavora come Ride-share Driver a Hampstead con reddito annuo 22700 EUR."
   },
   {
-    "first_name": "Alicia",
-    "last_name": "Mason",
-    "birth_year": 2036,
-    "salary": 29000,
-    "job": "Senior Developer",
-    "iban": "FR85H4824371990132980420818",
-    "residence": {
-      "city": "Audincourt",
-      "lat": "47.4836",
-      "lng": "6.8403"
-    },
-    "description": "Alicia Mason est une développeuse senior basée à Audincourt. Elle gagne environ 29 000 € par an et est reconnue pour son expertise technique et sa capacité à guider les membres plus jeunes de l'équipe. Sa vie est rythmée par des revues de code, des sessions de dépannage et des réunions avec les membres de l'équipe. Elle passe du temps dans les cafés de la ville et les parcs pour échapper à la pression et prendre de l'air. Plutôt stable et peu encline aux changements radicaux, elle reste connectée au monde numérique mais a tendance à faire preuve de confiance vis-à-vis des messages qu'on lui envoie, ce qui l'expose parfois aux pièges des courriels douteux; ses collègues la taquinent et lui donnent des conseils, et cela suffit généralement à la ramener à plus de prudence."
-  },
-  {
-    "first_name": "Giancarlo",
-    "last_name": "Palmieri",
-    "birth_year": 2045,
-    "salary": 26500,
-    "job": "Data Engineer",
-    "iban": "IT60X05428111010000000099",
-    "residence": {
-      "city": "Milan",
-      "lat": "45.4642",
-      "lng": "9.1900"
-    },
-    "description": "Giancarlo Palmieri è un data engineer basato a Milano. Guadagna circa 26 500 € all'anno ed è rinomato per le sue capacità di elaborazione di grandi dataset. La sua vita è scandita da sessioni di analisi dei dati, meeting di team building e riunioni con il dipartimento ingegneristico. Talvolta si reca nei caffè locali e nei parchi cittadini per sfuggire alla pressione e ricaricarsi. Tendenzialmente stabile e poco propenso a cambiamenti radicali, mantiene un approccio metodico, pur mostrando talvolta una certa leggerezza che i colleghi mettono alla prova con scherzi e consigli, riportandolo comunque a una maggiore prudenza."
-  },
-  {
-    "first_name": "Lucas",
-    "last_name": "Fontaine",
-    "birth_year": 2048,
-    "salary": 24800,
-    "job": "Data Scientist",
-    "iban": "FR85H4824371990132980420818",
-    "residence": {
-      "city": "Audincourt",
-      "lat": "47.4836",
-      "lng": "6.8403"
-    },
-    "description": "Lucas Fontaine est un data scientist basé à Audincourt. Il gagne environ 24 800 € par an et est reconnu pour son expertise en analyse de données et sa capacité à transformer les données brutes en informations exploitables. Sa vie est rythmée par des sessions d'exploration de données, des réunions d'équipe et des workshops internes. Il fréquente régulièrement les cafés locaux et les parcs pour se ressourcer. Plutôt stable et peu enclin aux changements radicaux, il reste connecté au monde numérique mais a tendance à faire preuve de confiance vis-à-vis des messages qu'on lui envoie, ce qui l'expose parfois aux pièges des courriels douteux; ses collègues le taquinent et lui donnent des conseils, et cela suffit généralement à le ramener à plus de prudence."
-  },
-  {
-    "first_name": "Emmanuel",
-    "last_name": "Moreau",
-    "birth_year": 2043,
-    "salary": 30200,
-    "job": "ML Engineer",
-    "iban": "FR76300060050000008066026",
-    "residence": {
-      "city": "Audincourt",
-      "lat": "47.4836",
-      "lng": "6.8403"
-    },
-    "description": "Emmanuel Moreau est un ingénieur ML basé à Audincourt. Il gagne environ 30 200 € par an et est réputé pour ses modèles prédictifs performants. Sa vie est rythmée par des sessions d'entraînement de modèles, des reviews de code et des réunions avec les équipes. Il passe du temps dans les cafés et les parcs pour se détendre. Plutôt stable, il reste connecté aux outils numériques mais est parfois trop confiant face aux emails suspects; ses collègues le taquinent et lui donnent des conseils qui le ramènent à plus de prudence."
-  },
-  {
-    "first_name": "Giulia",
-    "last_name": "Bianchi",
-    "birth_year": 2050,
-    "salary": 27500,
-    "job": "Backend Developer",
-    "iban": "IT24Q9761542929117361438734311",
-    "residence": {
-      "city": "Milan",
-      "lat": "45.4642",
-      "lng": "9.1900"
-    },
-    "description": "Giulia Bianchi è uno sviluppatore backend con sede a Milano. Guadagna circa 27 500 € l'anno ed è noto per le sue capacità di costruire architetture robuste. La sua routine è segnata da sessioni di sviluppo, code review e riunioni con il team. Frequenta spesso i caffè del quartiere e i parchi locali per staccare. Tendenzialmente stabile, mantiene un approccio metodico pur mostrando una certa leggerezza che i colleghi mettono alla prova con scherzi e consigli, riportandolo comunque a una maggiore prudenza."
-  },
-  {
-    "first_name": "Pierre",
-    "last_name": "Dubois",
-    "birth_year": 2042,
-    "salary": 29500,
-    "job": "DevOps Engineer",
-    "iban": "FR85H4824371990132980420818",
-    "residence": {
-      "city": "Audincourt",
-      "lat": "47.4836",
-      "lng": "6.8403"
-    },
-    "description": "Pierre Dubois est un ingénieur DevOps basé à Audincourt. Il gagne environ 29 500 € par an et se spécialise dans l'automatisation des déploiements et la gestion des infrastructures. Sa vie est rythmée par des déploiements, des maintenance et des réunions avec l'équipe technique. Il fréquente les cafés et les parcs pour se détendre. Plutôt stable, il reste connecté aux outils numériques mais est parfois trop confiant face aux emails suspects; ses collègues le taquinent et lui donnent des conseils qui le ramènent à plus de prudence."
-  },
-  {
+    "user_id": "USR-004",
     "first_name": "Marco",
     "last_name": "Rossi",
-    "birth_year": 2049,
-    "salary": 28000,
+    "birth_year": 1988,
+    "salary": 42000,
     "job": "Full Stack Developer",
-    "iban": "IT87X9744454583635094041887989",
+    "iban": "IT87X9744454583635094041887",
+    "biotag": "RSSM-MRCO-004",
+    "vulnerability_score": 0.35,
     "residence": {
-      "city": "Milan",
-      "lat": "45.4642",
-      "lng": "9.1900"
+      "city": "Milano",
+      "lat": 45.4642,
+      "lng": 9.19
     },
-    "description": "Marco Rossi è uno sviluppatore full stack con sede a Milano. Guadagna circa 28 000 € all'anno ed è noto per la sua versatilità tra frontend e backend. La sua routine include sessioni di sviluppo, code review e riunioni con il team. Frequenta spesso i caffè del quartiere e i parchi locali per staccare. Tendenzialmente stabile, mantiene un approccio metodico pur mostrando una certa leggerezza che i colleghi mettono alla prova con scherzi e consigli, riportandolo comunque a una maggiore prudenza."
+    "description": "Marco Rossi lavora come Full Stack Developer a Milano con reddito annuo 42000 EUR."
   },
   {
-    "first_name": "Sophie",
-    "last_name": "Martin",
-    "birth_year": 2047,
-    "salary": 27800,
-    "job": "Frontend Developer",
-    "iban": "FR85H4824371990132980420818",
+    "user_id": "USR-005",
+    "first_name": "Giulia",
+    "last_name": "Bianchi",
+    "birth_year": 1992,
+    "salary": 38500,
+    "job": "Backend Developer",
+    "iban": "IT24Q9761542929117361438734",
+    "biotag": "BNCG-GIUL-005",
+    "vulnerability_score": 0.3,
     "residence": {
-      "city": "Audincourt",
-      "lat": "47.4836",
-      "lng": "6.8403"
+      "city": "Milano",
+      "lat": 45.4642,
+      "lng": 9.19
     },
-    "description": "Sophie Martin est une développeuse frontend basée à Audincourt. Elle gagne environ 27 800 € par an et se spécialise dans les interfaces utilisateurs modernes et réactives. Sa vie est rythmée par le développement d'interfaces, les reviews de code et les réunions avec l'équipe. Elle fréquente les cafés et les parcs pour se détendre. Plutôt stable, elle reste connectée aux outils numériques mais est parfois trop confiante face aux emails suspects; ses collègues la taquinent et lui donnent des conseils qui la ramènent à plus de prudence."
+    "description": "Giulia Bianchi lavora come Backend Developer a Milano con reddito annuo 38500 EUR."
   },
   {
-    "first_name": "Francesco",
-    "last_name": "Esposito",
-    "birth_year": 2051,
-    "salary": 26800,
-    "job": "QA Engineer",
-    "iban": "IT19K6545578802800372895511504",
-    "residence": {
-      "city": "Milan",
-      "lat": "45.4642",
-      "lng": "9.1900"
-    },
-    "description": "Francesco Esposito è un ingegnere QA con sede a Milano. Guadagna circa 26 800 € all'anno ed è rinomato per le sue capacità di testare e garantire la qualità del software. La sua routine è segnata da sessioni di testing, bug fixing e riunioni con il team. Frequenta spesso i caffè del quartiere e i parchi locali per staccare. Tendenzialmente stabile, mantiene un approccio metodico pur mostrando una certa leggerezza che i colleghi mettono alla prova con scherzi e consigli, riportandolo comunque a una maggiore prudenza."
-  },
-  {
-    "first_name": "Laura",
-    "last_name": "Garcia",
-    "birth_year": 2046,
-    "salary": 28200,
-    "job": "Security Analyst",
-    "iban": "FR85H4824371990132980420818",
-    "residence": {
-      "city": "Audincourt",
-      "lat": "47.4836",
-      "lng": "6.8403"
-    },
-    "description": "Laura Garcia est une analyste sécurité basée à Audincourt. Elle gagne environ 28 200 € par an et se spécialise dans la détection des menaces et la protection des systèmes. Sa vie est rythmée par des analyses de sécurité, des audits et des réunions avec l'équipe. Elle fréquente les cafés et les parcs pour se détendre. Plutôt stable, elle reste connectée aux outils numériques mais est parfois trop confiante face aux emails suspects; ses collègues la taquinent et lui donnent des conseils qui la ramènent à plus de prudence."
-  },
-  {
-    "first_name": "Alessandro",
-    "last_name": "Ferrari",
-    "birth_year": 2044,
-    "salary": 30500,
-    "job": "Tech Lead",
-    "iban": "IT60X05428111010000000099",
-    "residence": {
-      "city": "Milan",
-      "lat": "45.4642",
-      "lng": "9.1900"
-    },
-    "description": "Alessandro Ferrari è un tech lead con sede a Milano. Guadagna circa 30 500 € all'anno ed è rinomato per le sue capacità di leadership e di guida del team. La sua routine include sessioni di pianificazione, code review e riunioni con gli stakeholder. Frequenta spesso i caffè del quartiere e i parchi locali per staccare. Tendenzialmente stabile, mantiene un approccio metodico pur mostrando una certa leggerezza che i colleghi mettono alla prova con scherzi e consigli, riportandolo comunque a una maggiore prudenza."
-  },
-  {
-    "first_name": "Hannah",
-    "last_name": "Mueller",
-    "birth_year": 2049,
-    "salary": 27200,
-    "job": "Product Owner",
-    "iban": "DE89370400440532013456",
-    "residence": {
-      "city": "Berlin",
-      "lat": "52.5200",
-      "lng": "13.4050"
-    },
-    "description": "Hannah Mueller ist eine Produktownerin mit Sitz in Berlin. Sie verdient etwa 27 200 € pro Jahr und ist bekannt für ihre Fähigkeit, Produkte zu entwickeln, die den Kundenbedürfnissen gerecht werden. Ihr Alltag ist geprägt von Sprint Planning, User Stories und Meetings mit dem Team. Sie besucht oft Cafés und Parks in der Stadt, um sich zu entspannen. Zumeist stabil und wenig empfänglich für radikale Veränderungen, bleibt sie dennoch verbunden mit digitalen Tools, aber manchmal zu vertrauensvoll gegenüber verdächtigen E-Mails; ihre Kollegen scherzen mit ihr und geben Ratschläge, die sie wieder zu mehr Vorsicht bringen."
-  },
-  {
-    "first_name": "Julia",
-    "last_name": "Weber",
-    "birth_year": 2050,
-    "salary": 26500,
-    "job": "UX Designer",
-    "iban": "DE41E6333599170389191000654",
-    "residence": {
-      "city": "Berlin",
-      "lat": "52.5200",
-      "lng": "13.4050"
-    },
-    "description": "Julia Weber ist eine UX Designerin mit Sitz in Berlin. Sie verdient etwa 26 500 € pro Jahr und steht für benutzerfreundliche Designs und intuitive User Experience. Ihr Alltag umfasst das Gestalten von Wireframes, Prototypen und User Flows. Sie besucht oft Cafés und Parks in der Stadt, um sich zu entspannen. Zumeist stabil und wenig empfänglich für radikale Veränderungen, bleibt sie dennoch verbunden mit digitalen Tools, aber manchmal zu vertrauensvoll gegenüber verdächtigen E-Mails; ihre Kollegen scherzen mit ihr und geben Ratschläge, die sie wieder zu mehr Vorsicht bringen."
-  },
-  {
+    "user_id": "USR-006",
     "first_name": "Elena",
     "last_name": "Romano",
-    "birth_year": 2048,
-    "salary": 27000,
+    "birth_year": 1990,
+    "salary": 41000,
     "job": "SRE Engineer",
-    "iban": "IT60X05428111010000000099",
+    "iban": "IT60X0542811101000000009911",
+    "biotag": "RMNE-ELEN-006",
+    "vulnerability_score": 0.28,
     "residence": {
-      "city": "Milan",
-      "lat": "45.4642",
-      "lng": "9.1900"
+      "city": "Roma",
+      "lat": 41.9028,
+      "lng": 12.4964
     },
-    "description": "Elena Romano è un'ingegnere SRE con sede a Milano. Guadagna circa 27 000 € all'anno ed è nota per le sue capacità di garantire l'affidabilità del sistema. La sua routine include monitoraggio, incident response e riunioni con il team. Frequenta spesso i caffè del quartiere e i parchi locali per staccare. Tendenzialmente stabile, mantiene un approccio metodico pur mostrando una certa leggerezza che i colleghi mettono alla prova con scherzi e consigli, riportandolo comunque a una maggiore prudenza."
+    "description": "Elena Romano lavora come SRE Engineer a Roma con reddito annuo 41000 EUR."
   },
   {
-    "first_name": "Martin",
-    "last_name": "Schmidt",
-    "birth_year": 2045,
-    "salary": 28500,
+    "user_id": "USR-007",
+    "first_name": "Luca",
+    "last_name": "Ferrari",
+    "birth_year": 1985,
+    "salary": 48000,
+    "job": "Tech Lead",
+    "iban": "IT19K6545578802800372895511",
+    "biotag": "FRRL-LUCA-007",
+    "vulnerability_score": 0.32,
+    "residence": {
+      "city": "Torino",
+      "lat": 45.0703,
+      "lng": 7.6869
+    },
+    "description": "Luca Ferrari lavora come Tech Lead a Torino con reddito annuo 48000 EUR."
+  },
+  {
+    "user_id": "USR-008",
+    "first_name": "Sofia",
+    "last_name": "Rizzo",
+    "birth_year": 1994,
+    "salary": 31500,
+    "job": "Product Analyst",
+    "iban": "IT42A0306909606100000123456",
+    "biotag": "RZZS-SOFI-008",
+    "vulnerability_score": 0.48,
+    "residence": {
+      "city": "Napoli",
+      "lat": 40.8518,
+      "lng": 14.2681
+    },
+    "description": "Sofia Rizzo lavora come Product Analyst a Napoli con reddito annuo 31500 EUR."
+  },
+  {
+    "user_id": "USR-009",
+    "first_name": "Andrea",
+    "last_name": "Bruno",
+    "birth_year": 1991,
+    "salary": 36000,
+    "job": "Data Engineer",
+    "iban": "IT77B0503401600000000234567",
+    "biotag": "BRNA-ANDR-009",
+    "vulnerability_score": 0.34,
+    "residence": {
+      "city": "Roma",
+      "lat": 41.9028,
+      "lng": 12.4964
+    },
+    "description": "Andrea Bruno lavora come Data Engineer a Roma con reddito annuo 36000 EUR."
+  },
+  {
+    "user_id": "USR-010",
+    "first_name": "Valentina",
+    "last_name": "Conti",
+    "birth_year": 1993,
+    "salary": 35500,
+    "job": "UX Designer",
+    "iban": "IT53C0200801600000000345678",
+    "biotag": "CNTV-VALE-010",
+    "vulnerability_score": 0.41,
+    "residence": {
+      "city": "Milano",
+      "lat": 45.4642,
+      "lng": 9.19
+    },
+    "description": "Valentina Conti lavora come UX Designer a Milano con reddito annuo 35500 EUR."
+  },
+  {
+    "user_id": "USR-011",
+    "first_name": "Francesco",
+    "last_name": "Galli",
+    "birth_year": 1984,
+    "salary": 52000,
     "job": "Cloud Architect",
-    "iban": "DE89370400440532013456",
+    "iban": "IT88D0103001600000000456789",
+    "biotag": "GLLF-FRAN-011",
+    "vulnerability_score": 0.25,
     "residence": {
-      "city": "Berlin",
-      "lat": "52.5200",
-      "lng": "13.4050"
+      "city": "Torino",
+      "lat": 45.0703,
+      "lng": 7.6869
     },
-    "description": "Martin Schmidt ist ein Cloud Architect mit Sitz in Berlin. Er verdient etwa 28 500 € pro Jahr und ist spezialisiert auf AWS und Azure Architekturen. Sein Alltag umfasst das Design von Cloud-Infrastrukturen, das Implementieren von CI/CD-Pipelines und das Arbeiten mit Containern. Er besucht oft Cafés und Parks in der Stadt, um sich zu entspannen. Zumeist stabil und wenig empfänglich für radikale Veränderungen, bleibt er dennoch verbunden mit digitalen Tools, aber manchmal zu vertrauensvoll gegenüber verdächtigen E-Mails; seine Kollegen scherzen mit ihm und geben Ratschläge, die ihn wieder zu mehr Vorsicht bringen."
+    "description": "Francesco Galli lavora come Cloud Architect a Torino con reddito annuo 52000 EUR."
   },
   {
+    "user_id": "USR-012",
+    "first_name": "Laura",
+    "last_name": "Poli",
+    "birth_year": 1996,
+    "salary": 29000,
+    "job": "QA Engineer",
+    "iban": "IT11E0306901600000000567890",
+    "biotag": "PLIL-LAUR-012",
+    "vulnerability_score": 0.44,
+    "residence": {
+      "city": "Napoli",
+      "lat": 40.8518,
+      "lng": 14.2681
+    },
+    "description": "Laura Poli lavora come QA Engineer a Napoli con reddito annuo 29000 EUR."
+  },
+  {
+    "user_id": "USR-013",
+    "first_name": "Simone",
+    "last_name": "Dei",
+    "birth_year": 1987,
+    "salary": 39500,
+    "job": "Security Analyst",
+    "iban": "IT22F0503401600000000678901",
+    "biotag": "DEIS-SIMO-013",
+    "vulnerability_score": 0.22,
+    "residence": {
+      "city": "Milano",
+      "lat": 45.4642,
+      "lng": 9.19
+    },
+    "description": "Simone Dei lavora come Security Analyst a Milano con reddito annuo 39500 EUR."
+  },
+  {
+    "user_id": "USR-014",
+    "first_name": "Anna",
+    "last_name": "Greco",
+    "birth_year": 1990,
+    "salary": 34000,
+    "job": "API Developer",
+    "iban": "IT33G0200801600000000789012",
+    "biotag": "GRCA-ANNA-014",
+    "vulnerability_score": 0.37,
+    "residence": {
+      "city": "Roma",
+      "lat": 41.9028,
+      "lng": 12.4964
+    },
+    "description": "Anna Greco lavora come API Developer a Roma con reddito annuo 34000 EUR."
+  },
+  {
+    "user_id": "USR-015",
+    "first_name": "Paolo",
+    "last_name": "Ricci",
+    "birth_year": 1983,
+    "salary": 55000,
+    "job": "Engineering Manager",
+    "iban": "IT44H0103001600000000890123",
+    "biotag": "RCCP-PAOL-015",
+    "vulnerability_score": 0.29,
+    "residence": {
+      "city": "Torino",
+      "lat": 45.0703,
+      "lng": 7.6869
+    },
+    "description": "Paolo Ricci lavora come Engineering Manager a Torino con reddito annuo 55000 EUR."
+  },
+  {
+    "user_id": "USR-016",
     "first_name": "Clara",
     "last_name": "Vidal",
-    "birth_year": 2047,
-    "salary": 26200,
+    "birth_year": 1991,
+    "salary": 36200,
     "job": "Database Admin",
-    "iban": "FR76300060050000008066026",
+    "iban": "FR8530004005000000901234516",
+    "biotag": "VDLC-CLAR-016",
+    "vulnerability_score": 0.33,
     "residence": {
       "city": "Audincourt",
-      "lat": "47.4836",
-      "lng": "6.8403"
+      "lat": 47.4836,
+      "lng": 6.8403
     },
-    "description": "Clara Vidal est une administratrice de base de données basée à Audincourt. Elle gagne environ 26 200 € par an et se spécialise dans la gestion des systèmes SQL et NoSQL. Sa vie est rythmée par des optimisations de requêtes, des backups et des réunions avec les équipes. Elle fréquente les cafés et les parcs pour se détendre. Plutôt stable, elle reste connectée aux outils numériques mais est parfois trop confiante face aux emails suspects; ses collègues la taquinent et lui donnent des conseils qui la ramènent à plus de prudence."
+    "description": "Clara Vidal lavora come Database Admin a Audincourt con reddito annuo 36200 EUR."
   },
   {
-    "first_name": "Lorenzo",
-    "last_name": "Conti",
-    "birth_year": 2050,
-    "salary": 27300,
-    "job": "Network Engineer",
-    "iban": "IT60X05428111010000000099",
-    "residence": {
-      "city": "Milan",
-      "lat": "45.4642",
-      "lng": "9.1900"
-    },
-    "description": "Lorenzo Conti è un ingegnere di rete con sede a Milano. Guadagna circa 27 300 € all'anno ed è rinomato per la sua capacità di progettare e gestire reti scalabili. La sua routine include configurazione dei router, troubleshooting e riunioni con il team. Frequenta spesso i caffè del quartiere e i parchi locali per staccare. Tendenzialmente stabile, mantiene un approccio metodico pur mostrando una certa leggerezza che i colleghi mettono alla prova con scherzi e consigli, riportandolo comunque a una maggiore prudenza."
-  },
-  {
-    "first_name": "Natalia",
-    "last_name": "Santos",
-    "birth_year": 2049,
-    "salary": 26900,
-    "job": "API Developer",
-    "iban": "FR76300060050000008066026",
-    "residence": {
-      "city": "Audincourt",
-      "lat": "47.4836",
-      "lng": "6.8403"
-    },
-    "description": "Natalia Santos est une développeuse API basée à Audincourt. Elle gagne environ 26 900 € par an et se spécialise dans le développement d'interfaces RESTful et GraphQL. Sa vie est rythmée par le développement d'APIs, les tests d'intégration et les réunions avec l'équipe. Elle fréquente les cafés et les parcs pour se détendre. Plutôt stable, elle reste connectée aux outils numériques mais est parfois trop confiante face aux emails suspects; ses collègues la taquinent et lui donnent des conseils qui la ramènent à plus de prudence."
-  },
-  {
+    "user_id": "USR-017",
     "first_name": "Thomas",
     "last_name": "Laurent",
-    "birth_year": 2046,
-    "salary": 29800,
+    "birth_year": 1986,
+    "salary": 49800,
     "job": "AI Researcher",
-    "iban": "FR76300060050000008066026",
+    "iban": "FR1420041010050500013M02606",
+    "biotag": "LRNT-THOM-017",
+    "vulnerability_score": 0.31,
     "residence": {
-      "city": "Audincourt",
-      "lat": "47.4836",
-      "lng": "6.8403"
+      "city": "Paris",
+      "lat": 48.8566,
+      "lng": 2.3522
     },
-    "description": "Thomas Laurent est un chercheur en IA basé à Audincourt. Il gagne environ 29 800 € par an et se spécialise dans l'apprentissage automatique et la deep learning. Sa vie est rythmée par des recherches, des expériments et des publications. Il fréquente les cafés et les parcs pour se détendre. Plutôt stable, il reste connecté aux outils numériques mais est parfois trop confiant face aux emails suspects; ses collègues le taquinent et lui donnent des conseils qui le ramènent à plus de prudence."
+    "description": "Thomas Laurent lavora come AI Researcher a Paris con reddito annuo 49800 EUR."
   },
   {
-    "first_name": "Emma",
-    "last_name": "Wilson",
-    "birth_year": 2048,
-    "salary": 27600,
-    "job": "Mobile Developer",
-    "iban": "DE89370400440532013456",
+    "user_id": "USR-018",
+    "first_name": "Sophie",
+    "last_name": "Martin",
+    "birth_year": 1993,
+    "salary": 37800,
+    "job": "Frontend Developer",
+    "iban": "FR7611315000011234567890138",
+    "biotag": "MRTS-SOPH-018",
+    "vulnerability_score": 0.4,
+    "residence": {
+      "city": "Paris",
+      "lat": 48.8566,
+      "lng": 2.3522
+    },
+    "description": "Sophie Martin lavora come Frontend Developer a Paris con reddito annuo 37800 EUR."
+  },
+  {
+    "user_id": "USR-019",
+    "first_name": "Hannah",
+    "last_name": "Mueller",
+    "birth_year": 1989,
+    "salary": 44200,
+    "job": "Product Owner",
+    "iban": "DE41500105175407324931",
+    "biotag": "MLLH-HANN-019",
+    "vulnerability_score": 0.36,
     "residence": {
       "city": "Berlin",
-      "lat": "52.5200",
-      "lng": "13.4050"
+      "lat": 52.52,
+      "lng": 13.405
     },
-    "description": "Emma Wilson ist eine Mobile Developerin mit Sitz in Berlin. Sie verdient etwa 27 600 € pro Jahr und ist spezialisiert auf iOS und Android App-Entwicklung. Ihr Alltag umfasst das Entwickeln von mobilen Apps, das Testen auf verschiedenen Geräten und das Arbeiten mit Frameworks. Sie besucht oft Cafés und Parks in der Stadt, um sich zu entspannen. Zumeist stabil und wenig empfänglich für radikale Veränderungen, bleibt sie dennoch verbunden mit digitalen Tools, aber manchmal zu vertrauensvoll gegenüber verdächtigen E-Mails; ihre Kollegen scherzen mit ihr und geben Ratschläge, die sie wieder zu mehr Vorsicht bringen."
+    "description": "Hannah Mueller lavora come Product Owner a Berlin con reddito annuo 44200 EUR."
   },
   {
-    "first_name": "Andrea",
-    "last_name": "Russo",
-    "birth_year": 2051,
-    "salary": 25900,
-    "job": "Junior Developer",
-    "iban": "IT24Q9761542929117361438734311",
+    "user_id": "USR-020",
+    "first_name": "Martin",
+    "last_name": "Schmidt",
+    "birth_year": 1985,
+    "salary": 58500,
+    "job": "Principal Architect",
+    "iban": "DE91100000000123456789",
+    "biotag": "SCHM-MART-020",
+    "vulnerability_score": 0.26,
     "residence": {
-      "city": "Milan",
-      "lat": "45.4642",
-      "lng": "9.1900"
+      "city": "Berlin",
+      "lat": 52.52,
+      "lng": 13.405
     },
-    "description": "Andrea Russo è uno sviluppatore junior con sede a Milano. Guadagna circa 25 900 € all'anno ed è in fase di crescita nella sua carriera. La sua routine include sessioni di apprendimento, code review e riunioni con il team senior. Frequenta spesso i caffè del quartiere e i parchi locali per staccare. Tendenzialmente stabile, mantiene un approccio metodico pur mostrando una certa leggerezza che i colleghi mettono alla prova con scherzi e consigli, riportandolo comunque a una maggiore prudenza."
+    "description": "Martin Schmidt lavora come Principal Architect a Berlin con reddito annuo 58500 EUR."
   },
   {
+    "user_id": "USR-021",
+    "first_name": "Alicia",
+    "last_name": "Mason",
+    "birth_year": 1987,
+    "salary": 46000,
+    "job": "Senior Developer",
+    "iban": "GB29NWBK60161331926819",
+    "biotag": "MSNA-ALIC-021",
+    "vulnerability_score": 0.3,
+    "residence": {
+      "city": "Hampstead",
+      "lat": 51.5541,
+      "lng": -0.1744
+    },
+    "description": "Alicia Mason lavora come Senior Developer a Hampstead con reddito annuo 46000 EUR."
+  },
+  {
+    "user_id": "USR-022",
     "first_name": "Oliver",
     "last_name": "Hartmann",
-    "birth_year": 2044,
-    "salary": 31000,
+    "birth_year": 1982,
+    "salary": 65000,
     "job": "CTO",
-    "iban": "DE89370400440532013456",
+    "iban": "DE75512108001245126199",
+    "biotag": "HRTO-OLIV-022",
+    "vulnerability_score": 0.2,
     "residence": {
       "city": "Berlin",
-      "lat": "52.5200",
-      "lng": "13.4050"
+      "lat": 52.52,
+      "lng": 13.405
     },
-    "description": "Oliver Hartmann ist ein CTO mit Sitz in Berlin. Er verdient etwa 31 000 € pro Jahr und leitet das technische Team des Unternehmens. Sein Alltag umfasst die strategische Planung, die Technikauswahl und das Management der Entwicklung. Er besucht oft Cafés und Parks in der Stadt, um sich zu entspannen. Zumeist stabil und wenig empfänglich für radikale Veränderungen, bleibt er dennoch verbunden mit digitalen Tools, aber manchmal zu vertrauensvoll gegenüber verdächtigen E-Mails; seine Kollegen scherzen mit ihm und geben Ratschläge, die ihn wieder zu mehr Vorsicht bringen."
+    "description": "Oliver Hartmann lavora come CTO a Berlin con reddito annuo 65000 EUR."
+  },
+  {
+    "user_id": "USR-023",
+    "first_name": "Natalia",
+    "last_name": "Santos",
+    "birth_year": 1994,
+    "salary": 36900,
+    "job": "Platform Engineer",
+    "iban": "FR4910096000301234567890125",
+    "biotag": "SNTN-NATA-023",
+    "vulnerability_score": 0.39,
+    "residence": {
+      "city": "Paris",
+      "lat": 48.8566,
+      "lng": 2.3522
+    },
+    "description": "Natalia Santos lavora come Platform Engineer a Paris con reddito annuo 36900 EUR."
+  },
+  {
+    "user_id": "USR-024",
+    "first_name": "Lorenzo",
+    "last_name": "Moretti",
+    "birth_year": 1992,
+    "salary": 37300,
+    "job": "Network Engineer",
+    "iban": "IT66L0306901600000000901234",
+    "biotag": "MRTL-LORE-024",
+    "vulnerability_score": 0.35,
+    "residence": {
+      "city": "Milano",
+      "lat": 45.4642,
+      "lng": 9.19
+    },
+    "description": "Lorenzo Moretti lavora come Network Engineer a Milano con reddito annuo 37300 EUR."
+  },
+  {
+    "user_id": "USR-025",
+    "first_name": "Giancarlo",
+    "last_name": "Palmieri",
+    "birth_year": 1988,
+    "salary": 43500,
+    "job": "ML Engineer",
+    "iban": "IT99M0503401600000000112233",
+    "biotag": "PLMG-GIAN-025",
+    "vulnerability_score": 0.27,
+    "residence": {
+      "city": "Roma",
+      "lat": 41.9028,
+      "lng": 12.4964
+    },
+    "description": "Giancarlo Palmieri lavora come ML Engineer a Roma con reddito annuo 43500 EUR."
   }
 ]

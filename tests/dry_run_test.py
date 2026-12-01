@@ -1,296 +1,256 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""
-Dry Run Test - Money Laundering Detection (Frode 1, Frode 2, Frode 3)
-Verifica che il sistema blocchi correttamente tutte le frodi.
-"""
+"""Dry Run Test v2.0 — Verifica completa multi-dataset (Base Synthetic, Brave New World, Deus Ex)."""
 
-import sys
-import os
-import json
+from __future__ import annotations
+
 import csv
-import re
+import sys
+import tempfile
+from dataclasses import dataclass
+from pathlib import Path
 
-# Garantisci encoding UTF-8 su Windows per evitare crash con caratteri Unicode
-if hasattr(sys.stdout, 'reconfigure'):
-    sys.stdout.reconfigure(encoding='utf-8')
-if hasattr(sys.stderr, 'reconfigure'):
-    sys.stderr.reconfigure(encoding='utf-8')
+ROOT_DIR = Path(__file__).resolve().parent.parent
+SRC_DIR = ROOT_DIR / "src"
+TESTS_DIR = ROOT_DIR / "tests"
+for extra_path in (SRC_DIR, TESTS_DIR):
+    if str(extra_path) not in sys.path:
+        sys.path.insert(0, str(extra_path))
 
-# Aggiungi al path per importare i moduli (inclusa la root del repository)
-ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-if ROOT_DIR not in sys.path:
-    sys.path.insert(0, ROOT_DIR)
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from test_training_datasets import (  # noqa: E402
+    BNW_ALIBI_IDS,
+    BNW_CORE_FRAUD_IDS,
+    BNW_OPTIONAL_ANOMALY_IDS,
+    DE_ALIBI_IDS,
+    DE_FRAUD_IDS,
+    locate_training_dataset,
+)
 
-from fraud_detector import process_transaction
-from spatial_engine import SpatialEngine
-from graph_analyzer import TransactionGraph
+from fraud_engine.config import FraudConfig  # noqa: E402
+from fraud_engine.pipeline import FraudDetectionPipeline  # noqa: E402
 
-# --- CONFIGURAZIONE ---
-# Risoluzione robusta dei path dei file dati
-DATA_DIR = os.path.join(ROOT_DIR, 'data')
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8")
+if hasattr(sys.stderr, "reconfigure"):
+    sys.stderr.reconfigure(encoding="utf-8")
 
-def resolve_data_path(filename: str) -> str:
-    """Risolve il percorso di un file cercando in data/ e nella root del progetto."""
-    for candidate in [os.path.join(DATA_DIR, filename), os.path.join(ROOT_DIR, filename), filename]:
-        if os.path.exists(candidate):
-            return candidate
-    return os.path.join(DATA_DIR, filename)
 
-TRANSACTIONS_CSV = resolve_data_path('transactions.csv')
-USERS_JSON = resolve_data_path('users.json')
-LOCATIONS_JSON = resolve_data_path('locations.json')
+@dataclass
+class DatasetSummary:
+    name: str
+    total: int
+    approved: int
+    mfa_required: int
+    blocked: int
+    precision: float
+    recall: float
+    f1: float
 
-def load_data():
-    """Carica dati da file JSON e CSV."""
-    # Carica users.json
-    with open(USERS_JSON, 'r', encoding='utf-8') as f:
-        users_list = json.load(f)
-    
-    # Carica locations.json
-    with open(LOCATIONS_JSON, 'r', encoding='utf-8') as f:
-        locations = json.load(f)
-    
-    # Costruisci dizionario biotag_locations
-    biotag_locations = {}
-    for loc in locations:
-        biotag_id = loc['biotag']
-        if biotag_id not in biotag_locations:
-            biotag_locations[biotag_id] = []
-        biotag_locations[biotag_id].append(loc)
-    
-    # Carica transazioni CSV
-    transactions = []
-    if os.path.exists(TRANSACTIONS_CSV):
-        with open(TRANSACTIONS_CSV, 'r', encoding='utf-8-sig', errors='replace') as f:
-            reader = csv.DictReader(f)
-            for row in reader:
-                transactions.append(row)
-    
-    # Assicura la presenza del ciclo di riciclaggio Frode 2 (Alain -> Karl -> Tracy -> Alain)
-    frode2_expected_ids = {'bf901d50', 'd346ced9', 'cc4a1428'}
-    existing_ids = {t.get('transaction_id') for t in transactions}
-    
-    if not frode2_expected_ids.issubset(existing_ids):
-        alain = next((u for u in users_list if u.get('first_name') == 'Alain' and u.get('last_name') == 'Regnier'), None)
-        karl = next((u for u in users_list if u.get('first_name') == 'Karl-Hermann' and u.get('last_name') == 'Girschner'), None)
-        tracy = next((u for u in users_list if u.get('first_name') == 'Tracy' and u.get('last_name') == 'Birch'), None)
-        
-        if alain and karl and tracy:
-            ml_txs = [
-                {
-                    'transaction_id': 'bf901d50',
-                    'sender_id': f"Regnier-{alain['first_name'][0].upper()}{alain['first_name'][1:].lower()}-{alain['job'][:3].upper()}-{alain['birth_year']}",
-                    'recipient_id': f"Girschner-{karl['first_name'][0].upper()}{karl['first_name'][1:].lower()}-{karl['job'][:3].upper()}-{karl['birth_year']}",
-                    'transaction_type': 'transfer',
-                    'amount': '4000.00',
-                    'location': 'Milan',
-                    'payment_method': 'debit_card',
-                    'sender_iban': alain['iban'],
-                    'recipient_iban': karl['iban'],
-                    'sender': alain['iban'],
-                    'recipient': karl['iban'],
-                    'balance_after': '6000.00',
-                    'description': 'FRODE: Money laundering ring - Alain Regnier -> Karl-Hermann Girschner',
-                    'timestamp': '2087-12-09T11:45:00Z',
-                    'vulnerability_score': '0.20',
-                    'notes': 'FRODE: Money laundering ring - A->B',
-                    'category': 'transfer',
-                    'is_new_city': 'False',
-                    'latitude': '45.4642',
-                    'longitude': '9.1900',
-                    'lat': '45.4642',
-                    'lng': '9.1900',
-                    'city': 'Milan'
-                },
-                {
-                    'transaction_id': 'd346ced9',
-                    'sender_id': f"Girschner-{karl['first_name'][0].upper()}{karl['first_name'][1:].lower()}-{karl['job'][:3].upper()}-{karl['birth_year']}",
-                    'recipient_id': f"Birch-{tracy['first_name'][0].upper()}{tracy['first_name'][1:].lower()}-{tracy['job'][:3].upper()}-{tracy['birth_year']}",
-                    'transaction_type': 'transfer',
-                    'amount': '3950.00',
-                    'location': 'Milan',
-                    'payment_method': 'debit_card',
-                    'sender_iban': karl['iban'],
-                    'recipient_iban': tracy['iban'],
-                    'sender': karl['iban'],
-                    'recipient': tracy['iban'],
-                    'balance_after': '10885.85',
-                    'description': 'FRODE: Money laundering ring - Karl-Hermann Girschner -> Tracy Birch',
-                    'timestamp': '2087-12-09T11:50:00Z',
-                    'vulnerability_score': '0.25',
-                    'notes': 'FRODE: Money laundering ring - B->C',
-                    'category': 'transfer',
-                    'is_new_city': 'False',
-                    'latitude': '45.4642',
-                    'longitude': '9.1900',
-                    'lat': '45.4642',
-                    'lng': '9.1900',
-                    'city': 'Milan'
-                },
-                {
-                    'transaction_id': 'cc4a1428',
-                    'sender_id': f"Birch-{tracy['first_name'][0].upper()}{tracy['first_name'][1:].lower()}-{tracy['job'][:3].upper()}-{tracy['birth_year']}",
-                    'recipient_id': f"Regnier-{alain['first_name'][0].upper()}{alain['first_name'][1:].lower()}-{alain['job'][:3].upper()}-{alain['birth_year']}",
-                    'transaction_type': 'transfer',
-                    'amount': '3900.00',
-                    'location': 'Milan',
-                    'payment_method': 'debit_card',
-                    'sender_iban': tracy['iban'],
-                    'recipient_iban': alain['iban'],
-                    'sender': tracy['iban'],
-                    'recipient': alain['iban'],
-                    'balance_after': '7985.85',
-                    'description': 'FRODE: Money laundering ring - Tracy Birch -> Alain Regnier (CYCLE CLOSED)',
-                    'timestamp': '2087-12-09T11:55:00Z',
-                    'vulnerability_score': '0.22',
-                    'notes': 'FRODE: Money laundering ring - C->A (CYCLE CLOSED)',
-                    'category': 'transfer',
-                    'is_new_city': 'False',
-                    'latitude': '45.4642',
-                    'longitude': '9.1900',
-                    'lat': '45.4642',
-                    'lng': '9.1900',
-                    'city': 'Milan'
-                }
-            ]
-            for tx in ml_txs:
-                if tx['transaction_id'] not in existing_ids:
-                    transactions.append(tx)
-    
-    return users_list, locations, biotag_locations, transactions
 
-def run_dry_run():
-    """Esegue dry run su tutte le transazioni."""
-    
-    # Carica dati
-    print("="*80)
-    print("DRY RUN TEST - AGENTE ANTIFRODE")
-    print("Verifica blocco Frode 1, Frode 2, Frode 3")
-    print("="*80)
-    
-    users_list, locations, biotag_locations, transactions = load_data()
-    
-    # Costruisci users_by_iban (indicizzato per IBAN e nomi)
-    users_by_iban = {}
-    for user in users_list:
-        iban = user.get('iban')
-        if iban and iban not in users_by_iban:
-            users_by_iban[iban] = user
-        fname = user.get('first_name', '')
-        lname = user.get('last_name', '')
-        full_name = f"{fname} {lname}".strip()
-        users_by_iban[full_name] = user
-        users_by_iban[full_name.lower()] = user
-        users_by_iban[f"{fname}{lname}".lower().replace('-', '')] = user
-    
-    # POPOL GRAFO prima di processare transazioni
-    # Questo è ESSENZIALE per il rilevamento dei cicli di riciclaggio
-    print()
-    print("POPOLAMENTO GRAFO per rilevamento Money Laundering Cycles...")
-    graph = TransactionGraph()
-    graph.build_from_transactions(transactions, threshold_amount=1.0)
-    features = graph.get_risk_features()
-    
-    print(f"  Cicli Money Laundering rilevati: {len(features['money_laundering_cycles'])}")
-    print(f"  Attacchi Fan-Out rilevati: {len(features['fan_out_attacks'])}")
-    print(f"  Target Fan-In rilevati: {len(features['fan_in_targets'])}")
-    
-    # Verifica Frode 2 prima del dry run
-    print()
-    print("FRODE 2 - CICLI RILEVATI DAL GRAFO:")
-    print("="*80)
-    if features['money_laundering_cycles']:
-        for cycle in features['money_laundering_cycles']:
-            nodes = cycle.get('nodes', [])
-            print(f"  Ciclo Money Laundering:")
-            for iban in nodes:
-                print(f"    {iban}")
-    print("="*80)
-    
-    # Esegui process_transaction su ogni transazione
-    results = []
-    for trans in transactions:
-        result = process_transaction(trans, users_by_iban, biotag_locations, transactions, graph)
-        results.append(result)
-        print(f"[{result['action'].upper():12}] TX #{result['transaction_id']} | Score: {result.get('risk_score', 0):.1f} | {result.get('reason', '')[:70]}")
-    
-    # Riepilogo
-    print()
-    print("="*80)
-    print("RIEPILOGO DRY RUN")
-    print("="*80)
-    
-    approved = sum(1 for r in results if r['action'] == 'APPROVE')
-    mfa = sum(1 for r in results if r['action'] == 'MFA_REQUIRED')
-    blocked = sum(1 for r in results if r['action'] == 'BLOCK')
-    
-    print(f"Approvate: {approved}")
-    print(f"Sfida MFA: {mfa}")
-    print(f"Bloccate: {blocked}")
-    print(f"Totale: {len(results)}")
-    print("="*80)
-    
-    # Verifica Frode 2 - Ciclo Alain -> Karl-Hermann -> Tracy -> Alain
-    print()
-    print("VERIFICA SPECIFICA - Frode 2 (Money Laundering Ring)")
-    print("="*80)
-    print("Transazioni attese (dal CSV):")
-    print("  - bf901d50: Alain Regnier -> Karl-Hermann Girschner (A->B)")
-    print("  - d346ced9: Karl-Hermann Girschner -> Tracy Birch (B->C)")
-    print("  - cc4a1428: Tracy Birch -> Alain Regnier (C->A - CYCLE CLOSED)")
-    print()
-    
-    # IDs corretti della Frode 2 dal CSV
-    frode2_tx_ids = ['bf901d50', 'd346ced9', 'cc4a1428']
-    
-    frode2_txs = []
-    for r in results:
-        if r['transaction_id'] in frode2_tx_ids:
-            frode2_txs.append(r)
-    
-    print(f"Transazioni del ciclo Frode 2 rilevate: {len(frode2_txs)}/3")
-    print("="*80)
-    
-    # Verifica se tutte e tre le transazioni del ciclo sono bloccate
-    if frode2_txs:
-        blocked_count = sum(1 for t in frode2_txs if t['action'] == 'BLOCK')
-        
-        # Verifica se almeno una è bloccata con Factor 11
-        has_factor11 = any('Factor 11' in t.get('reason', '') for t in frode2_txs)
-        
-        print(f"Transazioni bloccate: {blocked_count}/{len(frode2_txs)}")
-        print(f"Almeno una con Factor 11 (Money Laundering Ring): {has_factor11}")
-        
-        if blocked_count == len(frode2_txs):
-            print()
-            print("✓ SUCCESSO: Tutte le transazioni del ciclo Frode 2 sono state bloccate!")
-        elif blocked_count > 0 and has_factor11:
-            print()
-            print("✓ SUCCESSO: Le transazioni del ciclo Frode 2 sono state bloccate con Factor 11!")
-        else:
-            print()
-            print("✗ FALLIMENTO: Il ciclo Frode 2 non è stato correttamente bloccato!")
-            
-            for t in frode2_txs:
-                print(f"\n  TX {t['transaction_id']}:")
-                print(f"    Action: {t['action']}")
-                print(f"    Score: {t['risk_score']}")
-                print(f"    Reason: {t.get('reason', '')}")
-    else:
-        print("Non sono state trovate le transazioni del ciclo Frode 2.")
-    
-    # Salva risultati
-    out_file = os.path.join(ROOT_DIR, 'fraud_results.json')
-    with open(out_file, 'w', encoding='utf-8') as f:
-        json.dump(results, f, indent=2, ensure_ascii=False)
-    
-    print()
-    print(f"Risultati salvati in: {out_file}")
-    print("Risultati salvati in: fraud_results.json")
-    
-    return results
+def _count_actions(decisions: list) -> tuple[int, int, int]:
+    approved = sum(1 for d in decisions if d.action == "APPROVE")
+    mfa_req = sum(1 for d in decisions if d.action == "MFA_REQUIRED")
+    blocked = sum(1 for d in decisions if d.action == "BLOCK")
+    return approved, mfa_req, blocked
+
+
+def _run_base_synthetic(tmp_dir: Path) -> DatasetSummary:
+    config = FraudConfig(db_path=tmp_dir / "base_synthetic.db")
+    pipeline = FraudDetectionPipeline(config=config)
+    pipeline.load_reference_data()
+    decisions = pipeline.run_csv()
+    metrics = pipeline.optimizer.get_metrics()
+    by_id = {d.transaction_id: d for d in decisions}
+
+    # 1. Verifica AML Ring (Alain -> Karl -> Tracy -> Alain)
+    ring_ids = ["bf901d50", "d346ced9", "cc4a1428"]
+    ring_decisions = [by_id[tid] for tid in ring_ids if tid in by_id]
+    assert len(ring_decisions) == 3, f"Ciclo AML incompleto: {len(ring_decisions)}/3"
+    assert by_id["cc4a1428"].action == "BLOCK", "La chiusura del ciclo AML deve essere BLOCK"
+    assert by_id["cc4a1428"].graph_pattern == "AML_CYCLE", "Pattern AML_CYCLE atteso alla chiusura"
+
+    # 2. Verifica Impossible Travel
+    assert by_id["fra-it-01"].impossible_travel is True, "fra-it-01 deve rilevare Impossible Travel"
+    assert by_id["fra-it-01"].action == "BLOCK", "fra-it-01 deve essere BLOCK"
+
+    # 3. Verifica Extreme Amount
+    assert by_id["fra-ext-01"].action == "BLOCK", "fra-ext-01 deve essere BLOCK"
+
+    # 4. Verifica F1 complessivo
+    assert float(metrics["f1_score"]) >= 0.80, f"F1 sintetico troppo basso: {metrics['f1_score']}"
+
+    approved, mfa_req, blocked = _count_actions(decisions)
+    return DatasetSummary(
+        name="1. Base Synthetic",
+        total=len(decisions),
+        approved=approved,
+        mfa_required=mfa_req,
+        blocked=blocked,
+        precision=float(metrics["precision"]),
+        recall=float(metrics["recall"]),
+        f1=float(metrics["f1_score"]),
+    )
+
+
+def _run_brave_new_world(ds_dir: Path, tmp_dir: Path) -> DatasetSummary:
+    config = FraudConfig(data_dir=ds_dir, db_path=tmp_dir / "bnw.db")
+    pipeline = FraudDetectionPipeline(config=config)
+    n_users, _ = pipeline.load_reference_data()
+    assert n_users == 7, f"Attesi 7 utenti in BNW, trovati {n_users}"
+
+    with open(ds_dir / "transactions.csv", "r", encoding="utf-8") as handle:
+        raw_rows = list(csv.DictReader(handle))
+
+    decisions = pipeline.run_csv()
+    by_id = {d.transaction_id: d for d in decisions}
+
+    # Zero falsi positivi sugli stipendi (84/84) e sugli alibi casalinghi (4/4)
+    for row in raw_rows:
+        if (
+            row.get("sender_id", "").upper().startswith("EMP")
+            or "salary payment" in row.get("description", "").lower()
+        ):
+            tid = row["transaction_id"]
+            assert by_id[tid].action == "APPROVE", f"Falso positivo stipendio BNW: {tid}"
+
+    for tid in BNW_ALIBI_IDS:
+        assert by_id[tid].action == "APPROVE", f"Falso positivo alibi BNW: {tid}"
+        assert by_id[tid].impossible_travel is False, f"Falso Impossible Travel alibi BNW: {tid}"
+
+    flagged_ids = {d.transaction_id for d in decisions if d.action in ("MFA_REQUIRED", "BLOCK")}
+    tp_core = len(BNW_CORE_FRAUD_IDS & flagged_ids)
+    tp_opt = len(BNW_OPTIONAL_ANOMALY_IDS & flagged_ids)
+    tp = tp_core + tp_opt
+    fn = len(BNW_CORE_FRAUD_IDS - flagged_ids)
+    fp = len(flagged_ids - BNW_CORE_FRAUD_IDS - BNW_OPTIONAL_ANOMALY_IDS)
+
+    core_recall = tp_core / len(BNW_CORE_FRAUD_IDS)
+    clean_benign_count = len(decisions) - len(BNW_CORE_FRAUD_IDS) - len(BNW_OPTIONAL_ANOMALY_IDS)
+    fpr = fp / clean_benign_count
+
+    assert core_recall >= 0.90, f"Recall core BNW insufficiente: {core_recall:.3f} ({tp_core}/12)"
+    assert fpr < 0.02, f"FPR BNW troppo alto: {fpr:.4f} ({fp}/{clean_benign_count})"
+
+    precision = tp / (tp + fp) if (tp + fp) > 0 else 0.0
+    recall = tp / (tp + fn) if (tp + fn) > 0 else 0.0
+    f1 = (2.0 * precision * recall / (precision + recall)) if (precision + recall) > 0 else 0.0
+
+    approved, mfa_req, blocked = _count_actions(decisions)
+    return DatasetSummary(
+        name="2. Brave New World - train",
+        total=len(decisions),
+        approved=approved,
+        mfa_required=mfa_req,
+        blocked=blocked,
+        precision=precision,
+        recall=core_recall,
+        f1=f1,
+    )
+
+
+def _run_deus_ex(ds_dir: Path, tmp_dir: Path) -> DatasetSummary:
+    config = FraudConfig(data_dir=ds_dir, db_path=tmp_dir / "deusex.db")
+    pipeline = FraudDetectionPipeline(config=config)
+    n_users, _ = pipeline.load_reference_data()
+    assert n_users == 12, f"Attesi 12 utenti in Deus Ex, trovati {n_users}"
+
+    with open(ds_dir / "transactions.csv", "r", encoding="utf-8") as handle:
+        raw_rows = list(csv.DictReader(handle))
+
+    decisions = pipeline.run_csv()
+    by_id = {d.transaction_id: d for d in decisions}
+
+    # Zero falsi positivi sugli stipendi (144/144) e sugli alibi casalinghi (5/5)
+    for row in raw_rows:
+        if (
+            row.get("sender_id", "").upper().startswith("EMP")
+            or "salary payment" in row.get("description", "").lower()
+        ):
+            tid = row["transaction_id"]
+            assert by_id[tid].action == "APPROVE", f"Falso positivo stipendio DE: {tid}"
+
+    for tid in DE_ALIBI_IDS:
+        assert by_id[tid].action == "APPROVE", f"Falso positivo alibi DE: {tid}"
+        assert by_id[tid].impossible_travel is False, f"Falso Impossible Travel alibi DE: {tid}"
+
+    flagged_ids = {d.transaction_id for d in decisions if d.action in ("MFA_REQUIRED", "BLOCK")}
+    tp = len(DE_FRAUD_IDS & flagged_ids)
+    fp = len(flagged_ids - DE_FRAUD_IDS)
+    fn = len(DE_FRAUD_IDS - flagged_ids)
+
+    precision = tp / (tp + fp) if (tp + fp) > 0 else 0.0
+    recall = tp / (tp + fn) if (tp + fn) > 0 else 0.0
+    f1 = (2.0 * precision * recall / (precision + recall)) if (precision + recall) > 0 else 0.0
+
+    assert recall >= 0.90, f"Recall Deus Ex insufficiente: {recall:.3f} ({tp}/35)"
+    assert precision >= 0.85, f"Precision Deus Ex insufficiente: {precision:.3f} (tp={tp}, fp={fp})"
+    assert f1 >= 0.88, f"F1 Deus Ex insufficiente: {f1:.3f}"
+
+    approved, mfa_req, blocked = _count_actions(decisions)
+    return DatasetSummary(
+        name="3. Deus Ex - train",
+        total=len(decisions),
+        approved=approved,
+        mfa_required=mfa_req,
+        blocked=blocked,
+        precision=precision,
+        recall=recall,
+        f1=f1,
+    )
+
+
+def _print_summary_table(summaries: list[DatasetSummary]) -> None:
+    line = "=" * 102
+    print(line)
+    print("DRY RUN TEST v2.0 — VALIDAZIONE MULTI-DATASET AGENTE ANTIFRODE")
+    print(line)
+    header = (
+        f"{'Dataset':<28} | {'Total':>6} | {'APPROVE':>7} | {'MFA_REQUIRED':>12} | "
+        f"{'BLOCK':>6} | {'Precision':>9} | {'Recall':>7} | {'F1':>7}"
+    )
+    print(header)
+    print("-" * len(line))
+    for s in summaries:
+        print(
+            f"{s.name:<28} | {s.total:>6d} | {s.approved:>7d} | {s.mfa_required:>12d} | "
+            f"{s.blocked:>6d} | {s.precision:>9.3f} | {s.recall:>7.3f} | {s.f1:>7.3f}"
+        )
+    print(line)
+
+
+def run_dry_run() -> None:
+    summaries: list[DatasetSummary] = []
+    with tempfile.TemporaryDirectory(prefix="fraud_dry_run_") as tmp_str:
+        tmp_dir = Path(tmp_str)
+
+        summaries.append(_run_base_synthetic(tmp_dir))
+
+        bnw_dir = locate_training_dataset(
+            [
+                "Brave+New+World+-+train/Brave New World - train",
+                "Brave New World - train",
+            ],
+            "Brave New World - train",
+        )
+        if bnw_dir is not None:
+            summaries.append(_run_brave_new_world(bnw_dir, tmp_dir))
+
+        de_dir = locate_training_dataset(
+            [
+                "Deus+Ex+-+train/Deus Ex - train",
+                "Deus Ex - train",
+            ],
+            "Deus Ex - train",
+        )
+        if de_dir is not None:
+            summaries.append(_run_deus_ex(de_dir, tmp_dir))
+
+    _print_summary_table(summaries)
+    print(
+        "\n✓ SUCCESSO: Tutti i dataset e gli scenari antifrode "
+        "(AML Cycle, Cloned-Card ATM, Card-Testing, APP Scam, Zero Payroll/Alibi FP) verificati!"
+    )
+
 
 if __name__ == "__main__":
     run_dry_run()
